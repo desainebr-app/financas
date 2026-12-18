@@ -1,3 +1,4 @@
+import { isNative, saveText } from '../lib/native'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, type Report } from '../lib/supabase'
 import type { MonthData } from '../lib/data'
@@ -31,10 +32,7 @@ export function Reports({ ym, data, setYm }: { ym: string; data: MonthData; setY
     const lines = [['Data', 'Categoria', 'Descrição', 'Pagamento', 'Valor']]
     for (const e of [...data.expenses].reverse()) lines.push([e.spent_on, cat.get(e.category_id) ?? '', e.description, PAYMENT_LABEL[e.payment_method], e.amount.toFixed(2).replace('.', ',')])
     const csv = '﻿' + lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n')
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    a.download = `gastos-${ym}.csv`
-    a.click()
+    saveText(`gastos-${ym}.csv`, csv, 'text/csv;charset=utf-8')
   }
 
   return (
@@ -48,7 +46,7 @@ export function Reports({ ym, data, setYm }: { ym: string; data: MonthData; setY
         </div>
         <div className="report-actions no-print">
           <button className="btn ghost" onClick={exportCsv}>⬇ CSV</button>
-          <button className="btn ghost" onClick={() => window.print()}>⬇ PDF</button>
+          {!isNative && <button className="btn ghost" onClick={() => window.print()}>⬇ PDF</button>}
           <button className="btn primary" onClick={closeMonth}>{closed ? 'Atualizar fechamento' : 'Fechar mês'}</button>
         </div>
       </div>

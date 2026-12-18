@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { APK_URL, isNative, publishedVersion, siteUrl } from '../lib/native'
 import { supabase, type Profile } from '../lib/supabase'
 import { applyTheme } from '../lib/theme'
 import { firstDay, currentMonth } from '../lib/format'
@@ -121,7 +122,7 @@ function EmailCard({ email }: { email: string }) {
       setBusy(false)
       return setMsg({ ok: false, text: wrong.status === 400 ? 'Senha incorreta.' : 'Não consegui confirmar agora. Tente de novo em alguns minutos.' })
     }
-    const { error } = await supabase.auth.updateUser({ email: next.trim() }, { emailRedirectTo: window.location.origin + window.location.pathname })
+    const { error } = await supabase.auth.updateUser({ email: next.trim() }, { emailRedirectTo: siteUrl() })
     setBusy(false)
     if (error) return setMsg({ ok: false, text: error.status === 429 ? 'Muitos emails enviados agora. Tente de novo em uma hora.' : 'Não consegui trocar o email. Confira o endereço e tente de novo.' })
     setMsg({ ok: true, text: `Falta confirmar: abra os links que enviamos para ${email} e para ${next.trim()}. Até lá, continue entrando com o email atual.` })
@@ -204,7 +205,20 @@ function Privacy() {
 
 function InstallCard() {
   const ready = useSyncExternalStore(subscribeInstall, canInstall)
-  if (isInstalled()) return null
+  const [apk, setApk] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isNative && !isIOS()) publishedVersion().then((v) => setApk(v?.version ?? null))
+  }, [])
+  if (isNative || isInstalled()) return null
+  if (apk)
+    return (
+      <section className="card stack">
+        <h2 className="section-title" style={{ margin: 0 }}>App para Android</h2>
+        <a className="btn primary" href={APK_URL} download>Baixar o Tino {apk}</a>
+        <span className="hint">Depois de baixar, abra o arquivo e permita a instalação quando o celular pedir.</span>
+        {ready && <button className="link small" onClick={install}>Prefiro instalar pelo navegador</button>}
+      </section>
+    )
   return (
     <section className="card stack">
       <h2 className="section-title" style={{ margin: 0 }}>Instalar o Tino</h2>

@@ -1,5 +1,6 @@
 import { Logo } from './ui'
 import { useState, type FormEvent } from 'react'
+import { siteUrl } from '../lib/native'
 import { supabase } from '../lib/supabase'
 
 type Mode = 'entrar' | 'criar' | 'esqueci'
@@ -26,11 +27,11 @@ export function Auth() {
     if (mode === 'entrar') {
       ;({ error } = await supabase.auth.signInWithPassword({ email, password }))
     } else if (mode === 'criar') {
-      const res = await supabase.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: window.location.origin + window.location.pathname } })
+      const res = await supabase.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: siteUrl() } })
       error = res.error
       if (!error && !res.data.session) setMsg({ ok: true, text: 'Conta criada! Enviamos um link de confirmação para o seu email.' })
     } else {
-      ;({ error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname }))
+      ;({ error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() }))
       if (!error) setMsg({ ok: true, text: 'Se o email estiver cadastrado, você vai receber um link para criar uma nova senha.' })
     }
     if (error) setMsg({ ok: false, text: ERROS[error.message] ?? error.message })
