@@ -1,13 +1,32 @@
 {
-  "name": "Minhas Finanças",
-  "short_name": "Finanças",
+  "id": "./",
+  "name": "Tino",
+  "short_name": "Tino",
+  "description": "Controle da sua renda e dos seus gastos",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f6f8",
+  "background_color": "#00b894",
   "theme_color": "#00b894",
   "lang": "pt-BR",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
