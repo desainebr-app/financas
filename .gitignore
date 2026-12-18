@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+.env.local
+conta-de-teste.txt
+.DS_Store
+*.tsbuildinfo
