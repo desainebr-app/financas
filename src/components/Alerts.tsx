@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Alert } from '../lib/plan'
 import { firstDay, money, pct } from '../lib/format'
 
 /**
- * Blinking overspending warnings. Each one keeps blinking until the user taps
- * "OK, vi"; the acknowledgement is stored per month and level, so it stays
+ * Overspending warnings. They stay on screen until the user confirms; the acknowledgement is stored per month and level, so it stays
  * quiet on every device until the category reaches the next level.
  */
 export function useAcks(ym: string) {
@@ -26,31 +25,40 @@ export function useAcks(ym: string) {
   return { acks, ack }
 }
 
-export function AlertBanner({ alerts, onAck, onOpen }: { alerts: Alert[]; onAck: (a: Alert) => void; onOpen: (categoryId: string) => void }) {
-  const [all, setAll] = useState(false)
-  if (!alerts.length) return null
-  const shown = all ? alerts : alerts.slice(0, 2)
+/** Centred over a blurred page; only the confirm button closes it. */
+export function AlertDialog({ alerts, onAck }: { alerts: Alert[]; onAck: (a: Alert) => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  const over = alerts.some((a) => a.level === 'passou')
   return (
-    <div className="alerts no-print" role="alert">
-      {shown.map((a) => {
-        const of = a.source === 'limite' ? 'do limite' : 'do sugerido'
-        return (
-          <div key={a.categoryId + a.level} className={'alert-item blink ' + a.level}>
-            <button className="alert-text" onClick={() => onOpen(a.categoryId)}>
-              <strong>
-                {a.level === 'passou' ? '⛔' : '⚠️'} {a.name}: {a.level === 'passou' ? `passou ${money(a.spent - a.cap)} ${of}` : `já usou ${pct(a.spent / a.cap)} ${of}`}
-              </strong>
-              <span className="small">
-                {money(a.spent)} de {money(a.cap)}. {a.level === 'passou' ? 'Segure os gastos aqui até o fim do mês.' : 'Vá com calma até o fim do mês.'}
-              </span>
-            </button>
-            <button className="btn small alert-ok" onClick={() => onAck(a)}>OK, vi</button>
-          </div>
-        )
-      })}
-      {alerts.length > 2 && (
-        <button className="link small" onClick={() => setAll(!all)}>{all ? 'Mostrar menos' : `+ ${alerts.length - 2} aviso${alerts.length - 2 === 1 ? '' : 's'}`}</button>
-      )}
-    </div>
+    <dialog
+      ref={ref}
+      className="alert-dialog card no-print"
+      aria-labelledby="alert-title"
+      onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()}
+      onCancel={(e) => e.preventDefault()}
+      onClose={() => ref.current?.showModal()}
+    >
+      <h2 id="alert-title">{over ? 'Você passou do limite' : 'Você está perto do limite'}</h2>
+      <div className="alerts">
+        {alerts.map((a) => {
+          const of = a.source === 'limite' ? 'do limite' : 'do sugerido'
+          return (
+            <div key={a.categoryId + a.level} className={'alert-item blink ' + a.level}>
+              <div className="alert-text">
+                <strong>{a.name}: {a.level === 'passou' ? `passou ${money(a.spent - a.cap)} ${of}` : `já usou ${pct(a.spent / a.cap)} ${of}`}</strong>
+                <span className="small">
+                  {money(a.spent)} de {money(a.cap)}. {a.level === 'passou' ? 'Segure os gastos aqui até o fim do mês.' : 'Vá com calma até o fim do mês.'}
+                </span>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <button className="btn primary" onClick={() => alerts.forEach(onAck)}>OK, entendi</button>
+    </dialog>
   )
 }
