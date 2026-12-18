@@ -15,7 +15,7 @@ import { Categories } from './components/Categories'
 import { Goals } from './components/Goals'
 import { Reports } from './components/Reports'
 import { PlanView } from './components/PlanView'
-import { AlertBanner, useAcks } from './components/Alerts'
+import { AlertDialog, useAcks } from './components/Alerts'
 import { isNative, newerVersion, onBack, APK_URL } from './lib/native'
 import { buildAlerts, buildPlan } from './lib/plan'
 
@@ -164,8 +164,6 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
           </div>
         )}
 
-        <AlertBanner alerts={pending} onAck={ack} onOpen={openCategory} />
-
         {error && <div className="notice err">Erro ao carregar: {error}</div>}
         {!data && showsMonth && <div className="loading">Carregando…</div>}
 
@@ -188,6 +186,7 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
           + <span className="fab-label">Gasto</span>
         </button>
       )}
+      {pending.length > 0 && !adding && <AlertDialog key={pending[0].categoryId + pending[0].level} alert={pending[0]} onAck={ack} />}
       {adding && data && <ExpenseForm categories={data.categories} defaultDate={defaultDate} onClose={() => setAdding(false)} onSaved={reload} />}
     </div>
   )

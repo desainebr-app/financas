@@ -372,3 +372,13 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .modal { max-height: calc(100dvh - 32px - var(--sat) - var(--sab)); }
 .fab { bottom: calc(16px + var(--sab)); }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
+/* overspending warning: one at a time, centred, page blurred behind it */
+.alert-dialog { margin: auto; width: calc(100% - 40px); max-width: 380px; padding: 28px 24px 24px; border: 2px solid var(--warning); border-radius: 20px; background: color-mix(in srgb, var(--warning) 14%, var(--surface)); color: var(--text); text-align: center; }
+.alert-dialog.passou { border-color: var(--critical); background: color-mix(in srgb, var(--critical) 14%, var(--surface)); }
+.alert-dialog.passou.blink { animation-name: blink-crit; }
+.alert-dialog::backdrop { background: rgb(0 0 0 / 0.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.alert-dialog h2 { font-size: 1.15rem; margin: 0 0 6px; }
+.alert-dialog strong { font-size: 1.35rem; display: block; }
+.alert-dialog p { margin: 8px 0 20px; line-height: 1.45; }
+.alert-dialog .btn { width: 100%; min-height: 48px; }
