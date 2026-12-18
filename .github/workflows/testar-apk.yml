@@ -1,0 +1,39 @@
+name: Testar app Android
+on:
+  push:
+    branches: [main]
+    paths: ['public/tino.apk', 'mobile/testar.sh']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir assinatura
+        run: |
+          tools=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          mkdir out
+          $tools/apksigner verify --verbose --print-certs public/tino.apk | tee out/resultado.txt
+          $tools/zipalign -c -P 16 -v 4 public/tino.apk | tail -1 | tee -a out/resultado.txt
+          $tools/aapt2 dump badging public/tino.apk | grep -E "^package|uses-permission|sdkVersion|targetSdk" | tee -a out/resultado.txt
+      - name: Liberar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Instalar e abrir no Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: sh mobile/testar.sh
+      - if: always()
+        run: |
+          cd out
+          git init -q -b android-teste
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com add .
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "Resultado do teste"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-teste

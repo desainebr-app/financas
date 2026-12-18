@@ -1,0 +1,40 @@
+name: Montar app Android
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: android
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: cp .env.example .env
+      - run: npm ci
+      - run: npm run build
+      # the web-only files do not belong inside the app
+      - run: rm -f dist/sw.js dist/tino.apk dist/versao.json
+      - run: sh mobile/preparar.sh
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: android
+      # unsigned on purpose: the signing key never leaves the owner's computer
+      - run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/tino.unsigned.apk
+          echo "$GITHUB_SHA" > out/commit.txt
+          cd out
+          git init -q -b android-build
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com add .
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "App sem assinatura"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-build
