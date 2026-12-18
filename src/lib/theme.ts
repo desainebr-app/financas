@@ -1,3 +1,5 @@
+import { setBars } from './native'
+
 function hexToRgb(hex: string) {
   const h = hex.replace('#', '')
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16)
@@ -25,6 +27,7 @@ function contrast(a: string, b: string) {
  */
 export function applyTheme(color: string, dark: boolean) {
   const root = document.documentElement
+  setBars(dark)
   root.dataset.theme = dark ? 'dark' : 'light'
   root.style.setProperty('--accent', color)
   root.style.setProperty('--on-accent', contrast(color, '#ffffff') >= contrast(color, '#111111') ? '#ffffff' : '#111111')
