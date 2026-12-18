@@ -12,6 +12,7 @@ export type Profile = {
   dark_mode: boolean
   onboarded: boolean
   avatar: string | null
+  email_updates: boolean
 }
 
 export type Category = {
