@@ -5,3 +5,6 @@ dist
 conta-de-teste.txt
 .DS_Store
 *.tsbuildinfo
+chave-android
+android
+*.unsigned.apk
