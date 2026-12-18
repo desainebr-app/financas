@@ -11,6 +11,7 @@ export type Profile = {
   theme_color: string
   dark_mode: boolean
   onboarded: boolean
+  avatar: string | null
 }
 
 export type Category = {

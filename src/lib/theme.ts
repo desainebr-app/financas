@@ -37,6 +37,11 @@ export function applyTheme(color: string, dark: boolean) {
   }
   root.style.setProperty('--accent-text', textAccent)
 
+  // the check sits on a white coin, so very light colours are darkened until visible
+  let check = color
+  for (let i = 0; i < 10 && contrast(check, '#ffffff') < 2.2; i++) check = mix(color, '#000000', (i + 1) * 0.1)
+  root.style.setProperty('--logo-check', check)
+
   // the page itself takes the chosen colour (deepened in dark mode); cards stay neutral
   const page = dark ? mix(color, '#0f1013', 0.65) : color
   root.style.setProperty('--page', page)
