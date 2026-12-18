@@ -1,11 +1,11 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { supabase, type Profile } from '../lib/supabase'
 import { applyTheme } from '../lib/theme'
 import { firstDay, currentMonth } from '../lib/format'
 import { canInstall, install, isInstalled, isIOS, subscribeInstall } from '../lib/install'
 import { Avatar, ColorPicker, MoneyInput, parseMoney } from './ui'
 
-export function Settings({ profile, email, onSaved }: { profile: Profile; email: string; onSaved: (p: Profile) => void }) {
+export function Settings({ profile, email, onSaved, children }: { profile: Profile; email: string; onSaved: (p: Profile) => void; children?: ReactNode }) {
   const [name, setName] = useState(profile.name ?? '')
   const [color, setColor] = useState(profile.theme_color)
   const [dark, setDark] = useState(profile.dark_mode)
@@ -46,13 +46,16 @@ export function Settings({ profile, email, onSaved }: { profile: Profile; email:
         <button className="btn primary">Salvar perfil</button>
       </form>
       {msg && <div className="notice ok" role="status">{msg}</div>}
+      {children}
       <EmailCard email={email} />
       <form className="card stack" onSubmit={changePassword}>
         <h2 className="section-title">Trocar senha</h2>
         <label>Nova senha<input type="password" minLength={6} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></label>
         <button className="btn ghost">Alterar senha</button>
       </form>
+      <EmailUpdates profile={profile} onSaved={onSaved} />
       <InstallCard />
+      <Privacy />
     </div>
   )
 }
@@ -148,6 +151,54 @@ function EmailCard({ email }: { email: string }) {
       )}
       {msg && <div className={'notice ' + (msg.ok ? 'ok' : 'err')} role="status">{msg.text}</div>}
     </form>
+  )
+}
+
+/** Opt-in only: nothing is sent to anyone who has not ticked this. */
+function EmailUpdates({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  async function change(on: boolean) {
+    setBusy(true)
+    const { error } = await supabase.from('profiles').update({ email_updates: on, email_updates_at: new Date().toISOString() }).eq('id', profile.id)
+    setBusy(false)
+    if (error) return setMsg('Não consegui salvar. Tente de novo.')
+    onSaved({ ...profile, email_updates: on })
+    setMsg(on ? 'Pronto! Você vai receber as novidades por email.' : 'Pronto! Você não vai receber novidades por email.')
+  }
+  return (
+    <section className="card stack">
+      <h2 className="section-title" style={{ margin: 0 }}>Avisos por email</h2>
+      <label className="check">
+        <input type="checkbox" checked={profile.email_updates} disabled={busy} onChange={(e) => change(e.target.checked)} />
+        Quero receber avisos e novidades do Tino por email
+      </label>
+      <span className="hint" role="status">{msg ?? 'Você pode desligar quando quiser. Emails de senha e de confirmação da conta chegam sempre.'}</span>
+    </section>
+  )
+}
+
+function Privacy() {
+  return (
+    <section className="card stack privacy">
+      <h2 className="section-title" style={{ margin: 0 }}>Privacidade</h2>
+      <p>Cada pessoa vê só os próprios dados no Tino. Eles não são vendidos nem usados para anúncios.</p>
+      <details>
+        <summary>Ler o aviso de privacidade</summary>
+        <h3>O que fica guardado</h3>
+        <p>Nome, email, foto (se você colocar), cor, renda, gastos, limites, metas e relatórios. A senha é guardada de forma codificada e ninguém consegue lê-la.</p>
+        <h3>Para que serve</h3>
+        <p>Para mostrar suas contas, calcular sugestões e avisos e manter seu acesso. Novidades por email só são enviadas se você marcar essa opção.</p>
+        <h3>Onde fica</h3>
+        <p>No Supabase, serviço de banco de dados, em servidores em São Paulo. Quem administra o Tino tem acesso técnico ao banco para manter o serviço funcionando.</p>
+        <h3>Voz e arquivos</h3>
+        <p>O Tino não grava sua voz. Para virar texto, a fala pode ser processada pelo serviço do seu navegador ou celular, como Google ou Apple. Fotos, prints e PDFs de gastos são lidos no seu aparelho e não são guardados: ficam só os gastos que você salvar.</p>
+        <h3>Seus direitos</h3>
+        <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode ver, corrigir, exportar e pedir a exclusão dos seus dados. Você corrige e apaga gastos no próprio app e exporta em Fechamento. Para excluir a conta, fale com quem administra o Tino.</p>
+        <p className="hint">Atualizado em 18 de dezembro de 2026.</p>
+      </details>
+      <p className="hint">© 2026 Tino. Todos os direitos reservados.</p>
+    </section>
   )
 }
 
