@@ -18,14 +18,13 @@ import { PlanView } from './components/PlanView'
 import { AlertBanner, useAcks } from './components/Alerts'
 import { buildAlerts, buildPlan } from './lib/plan'
 
-type Tab = 'painel' | 'gastos' | 'plano' | 'categorias' | 'metas' | 'fechamento' | 'perfil'
+type Tab = 'painel' | 'gastos' | 'plano' | 'metas' | 'fechamento' | 'perfil'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'painel', label: 'Painel' },
   { id: 'gastos', label: 'Gastos' },
   { id: 'plano', label: 'Plano' },
   { id: 'fechamento', label: 'Fechamento' },
   { id: 'metas', label: 'Metas' },
-  { id: 'categorias', label: 'Categorias' },
 ]
 
 export default function App() {
@@ -159,8 +158,11 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
         {plan && tab === 'plano' && <PlanView ym={ym} plan={plan} reload={reload} />}
         {data && tab === 'fechamento' && <Reports ym={ym} data={data} setYm={setYm} />}
         {tab === 'metas' && <Goals />}
-        {data && tab === 'categorias' && <Categories categories={data.categories} recurring={data.recurring} reload={reload} />}
-        {tab === 'perfil' && <Settings profile={profile} email={email} onSaved={setProfile} />}
+        {tab === 'perfil' && (
+          <Settings profile={profile} email={email} onSaved={setProfile}>
+            {data && <Categories categories={data.categories} recurring={data.recurring} reload={reload} />}
+          </Settings>
+        )}
       </main>
 
       {data && (
