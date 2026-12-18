@@ -1,0 +1,173 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase, num, type Category, type Expense, type Income, type Profile } from './lib/supabase'
+import { applyTheme } from './lib/theme'
+import { useMonthData } from './lib/data'
+import { addMonths, currentMonth, firstDay, lastDay, monthLabel } from './lib/format'
+import { buildReport } from './lib/insights'
+import { Auth, NewPassword } from './components/Auth'
+import { Onboarding, Settings } from './components/Settings'
+import { Dashboard } from './components/Dashboard'
+import { Expenses } from './components/Expenses'
+import { ExpenseForm } from './components/ExpenseForm'
+import { Categories } from './components/Categories'
+import { Goals } from './components/Goals'
+import { Reports } from './components/Reports'
+import { PlanView } from './components/PlanView'
+import { AlertBanner, useAcks } from './components/Alerts'
+import { buildAlerts, buildPlan } from './lib/plan'
+
+type Tab = 'painel' | 'gastos' | 'plano' | 'categorias' | 'metas' | 'fechamento' | 'ajustes'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'painel', label: 'Painel' },
+  { id: 'gastos', label: 'Gastos' },
+  { id: 'plano', label: 'Plano' },
+  { id: 'fechamento', label: 'Fechamento' },
+  { id: 'metas', label: 'Metas' },
+  { id: 'categorias', label: 'Categorias' },
+  { id: 'ajustes', label: 'Ajustes' },
+]
+
+export default function App() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [recovering, setRecovering] = useState(false)
+  const [profile, setProfile] = useState<Profile | null>(null)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      setSession(s)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (!session) {
+      setProfile(null)
+      applyTheme('#6d5dfc', window.matchMedia('(prefers-color-scheme: dark)').matches)
+      return
+    }
+    supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => {
+      if (data) {
+        setProfile(data as Profile)
+        applyTheme(data.theme_color, data.dark_mode)
+      }
+    })
+  }, [session?.user.id])
+
+  if (session === undefined) return <div className="loading">Carregando…</div>
+  if (recovering && session) return <NewPassword onDone={() => setRecovering(false)} />
+  if (!session) return <Auth />
+  if (!profile) return <div className="loading">Carregando…</div>
+  if (!profile.onboarded) return <Onboarding profile={profile} onDone={setProfile} />
+  return <Main profile={profile} email={session.user.email ?? ''} setProfile={setProfile} />
+}
+
+/** At the start of a new month, closes last month automatically if it had activity. */
+async function autoCloseLastMonth(): Promise<string | null> {
+  const prev = addMonths(currentMonth(), -1)
+  const { data: existing } = await supabase.from('monthly_reports').select('id').eq('month', firstDay(prev)).maybeSingle()
+  if (existing) return null
+  const from = firstDay(addMonths(prev, -3))
+  const [c, i, e] = await Promise.all([
+    supabase.from('categories').select('*'),
+    supabase.from('incomes').select('*').eq('month', firstDay(prev)),
+    supabase.from('expenses').select('*').gte('spent_on', from).lte('spent_on', lastDay(prev)),
+  ])
+  const history = num(e.data as Expense[], ['amount'])
+  if (!history.some((x) => x.spent_on >= firstDay(prev))) return null
+  const report = buildReport(prev, num(c.data as Category[], ['monthly_limit']), num(i.data as Income[], ['amount']), history)
+  const { error } = await supabase.from('monthly_reports').insert({ month: firstDay(prev), data: report })
+  return error ? null : prev
+}
+
+function Main({ profile, email, setProfile }: { profile: Profile; email: string; setProfile: (p: Profile) => void }) {
+  const [tab, setTab] = useState<Tab>('painel')
+  const [ym, setYm] = useState(currentMonth())
+  const [filter, setFilter] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [closedNotice, setClosedNotice] = useState<string | null>(null)
+  const { data, error, reload } = useMonthData(ym)
+  const { acks, ack } = useAcks(ym)
+
+  const plan = useMemo(
+    () => data && buildPlan(ym, data.incomes.reduce((t, i) => t + i.amount, 0), data.categories, data.history),
+    [ym, data],
+  )
+  // warnings only matter while the month is still running
+  const pending = useMemo(
+    () => (plan && data && acks && ym === currentMonth() ? buildAlerts(ym, plan, data.expenses).filter((a) => !acks.has(`${a.categoryId}:${a.level}`)) : []),
+    [plan, data, acks, ym],
+  )
+  const openCategory = (id: string) => { setFilter(id); setTab('gastos') }
+
+  useEffect(() => {
+    autoCloseLastMonth().then(setClosedNotice)
+  }, [])
+
+  const showsMonth = tab === 'painel' || tab === 'gastos' || tab === 'plano' || tab === 'fechamento'
+  const defaultDate = ym === currentMonth() ? undefined : `${ym}-01`
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand"><span className="brand-mark" aria-hidden />Minhas Finanças</div>
+        <nav className="tabs" aria-label="Seções">
+          {TABS.map((t) => (
+            <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="user">
+          <span className="muted small hide-sm">Olá, {profile.name || email}</span>
+          <button className="btn ghost small" onClick={() => supabase.auth.signOut()}>Sair</button>
+        </div>
+      </header>
+
+      <main className="content">
+        {closedNotice && (
+          <div className="notice ok row-between no-print">
+            <span>O relatório de {monthLabel(closedNotice)} está pronto, com ideias para este mês.</span>
+            <span>
+              <button className="link" onClick={() => { setYm(closedNotice); setTab('fechamento'); setClosedNotice(null) }}>Ver relatório</button>
+              <button className="icon-btn" aria-label="Fechar aviso" onClick={() => setClosedNotice(null)}>✕</button>
+            </span>
+          </div>
+        )}
+
+        {showsMonth && (
+          <div className="month-bar">
+            <button className="icon-btn lg" onClick={() => setYm(addMonths(ym, -1))} aria-label="Mês anterior">‹</button>
+            <h1>{monthLabel(ym)}</h1>
+            <button className="icon-btn lg" onClick={() => setYm(addMonths(ym, 1))} aria-label="Próximo mês">›</button>
+            {ym !== currentMonth() && <button className="link small" onClick={() => setYm(currentMonth())}>voltar para hoje</button>}
+          </div>
+        )}
+
+        <AlertBanner alerts={pending} onAck={ack} onOpen={openCategory} />
+
+        {error && <div className="notice err">Erro ao carregar: {error}</div>}
+        {!data && showsMonth && <div className="loading">Carregando…</div>}
+
+        {data && tab === 'painel' && (
+          <Dashboard ym={ym} data={data} reload={reload} blinking={new Set(pending.map((a) => a.categoryId))} onAddExpense={() => setAdding(true)} onOpenCategory={openCategory} />
+        )}
+        {data && tab === 'gastos' && <Expenses data={data} reload={reload} filter={filter} setFilter={setFilter} />}
+        {plan && tab === 'plano' && <PlanView ym={ym} plan={plan} reload={reload} />}
+        {data && tab === 'fechamento' && <Reports ym={ym} data={data} setYm={setYm} />}
+        {tab === 'metas' && <Goals />}
+        {data && tab === 'categorias' && <Categories categories={data.categories} recurring={data.recurring} reload={reload} />}
+        {tab === 'ajustes' && <Settings profile={profile} email={email} onSaved={setProfile} />}
+      </main>
+
+      {data && (
+        <button className="fab no-print" onClick={() => setAdding(true)} aria-label="Registrar gasto">
+          + <span className="fab-label">Gasto</span>
+        </button>
+      )}
+      {adding && data && <ExpenseForm categories={data.categories} defaultDate={defaultDate} onClose={() => setAdding(false)} onSaved={reload} />}
+    </div>
+  )
+}
