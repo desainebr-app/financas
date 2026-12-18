@@ -17,6 +17,7 @@ export function setBars(dark: boolean) {
 export function onBack(goBack: () => boolean) {
   if (!isNative) return () => {}
   const handle = App.addListener('backButton', () => {
+    if (document.querySelector('dialog[open]')) return // warnings need to be confirmed
     const close = document.querySelector<HTMLButtonElement>('.modal .icon-btn')
     if (close) close.click()
     else if (!goBack()) App.minimizeApp()
