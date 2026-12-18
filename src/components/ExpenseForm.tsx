@@ -117,7 +117,7 @@ export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved
             {categories.map((c) => (
               <button type="button" key={c.id} className={'chip' + (c.id === categoryId ? ' on' : '')} onClick={() => setCategoryId(c.id)}>
                 <span className="dot" style={{ background: c.color }} />
-                {c.icon} {c.name}
+                {c.name}
               </button>
             ))}
           </div>

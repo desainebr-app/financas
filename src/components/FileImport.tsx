@@ -116,7 +116,7 @@ export function FileImport({ categories, onSaved, onClose }: { categories: Categ
                   <input inputMode="decimal" value={r.amount} onChange={(e) => patch(i, { amount: e.target.value.replace(/[^\d,.]/g, '') })} aria-label="Valor" />
                   <input type="date" value={r.date} onChange={(e) => patch(i, { date: e.target.value })} aria-label="Data" />
                   <select value={r.categoryId} onChange={(e) => patch(i, { categoryId: e.target.value })} aria-label="Categoria">
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
                 {r.installment && <span className="hint">Parcela {r.installment.number} de {r.installment.total}</span>}
