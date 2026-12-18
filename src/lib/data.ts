@@ -53,6 +53,10 @@ async function ensureIncome(ym: string, incomes: Income[]) {
   return true
 }
 
+/** Alphabetical, with the catch-all "Outros" always last. */
+const isOther = (c: Category) => /^outr[oa]s?$/i.test(c.name.trim())
+const byName = (a: Category, b: Category) => Number(isOther(a)) - Number(isOther(b)) || a.name.localeCompare(b.name, 'pt-BR')
+
 export function useMonthData(ym: string) {
   const [data, setData] = useState<MonthData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -71,7 +75,7 @@ export function useMonthData(ym: string) {
         setError(err.message)
         return
       }
-      const categories = num(cats.data as Category[], ['monthly_limit']).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+      const categories = num(cats.data as Category[], ['monthly_limit']).sort(byName)
       const incomeHistory = num(incs.data as Income[], ['amount'])
       const incomes = incomeHistory.filter((i) => monthOf(i.month) === ym)
       const history = num(exps.data as Expense[], ['amount'])
