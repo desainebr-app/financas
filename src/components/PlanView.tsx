@@ -1,3 +1,5 @@
+import { Banknote, Lightbulb } from 'lucide-react'
+import { CategoryIcon } from './icons'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Plan } from '../lib/plan'
@@ -20,7 +22,7 @@ export function PlanView({ ym, plan, reload }: { ym: string; plan: Plan; reload:
   if (!plan.income) {
     return (
       <div className="card">
-        <Empty icon="💵" title="Cadastre sua renda primeiro">No Painel, toque em "Adicionar renda". O plano usa a renda para calcular quanto dá para gastar em cada categoria.</Empty>
+        <Empty icon={Banknote} title="Cadastre sua renda primeiro">No Painel, toque em "Adicionar renda". O plano usa a renda para calcular quanto dá para gastar em cada categoria.</Empty>
       </div>
     )
   }
@@ -51,7 +53,7 @@ export function PlanView({ ym, plan, reload }: { ym: string; plan: Plan; reload:
             const same = i.limit != null && Math.abs(i.limit - i.suggested) < 1
             return (
               <li key={i.id}>
-                <span className="exp-icon" style={{ background: `color-mix(in srgb, ${i.color} 18%, transparent)` }}>{i.icon}</span>
+                <CategoryIcon icon={i.icon} color={i.color} />
                 <div className="exp-main">
                   <strong>{i.name}</strong>
                   <span className="small plan-rhythm">{i.rhythm}</span>
@@ -74,7 +76,7 @@ export function PlanView({ ym, plan, reload }: { ym: string; plan: Plan; reload:
         <ul className="tips">
           {plan.ideas.map((t, k) => (
             <li key={k} className="tip">
-              <span className="tip-icon">💡</span>
+              <Lightbulb className="tip-icon" size={20} strokeWidth={1.5} aria-hidden />
               <p style={{ margin: 0, color: 'var(--text)' }}>{t}</p>
             </li>
           ))}

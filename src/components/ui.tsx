@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import type { Profile } from '../lib/supabase'
 import { PRESET_COLORS } from '../lib/theme'
@@ -60,10 +61,10 @@ export function parseMoney(v: string) {
 }
 export const moneyStr = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
 
-export function Empty({ icon, title, children }: { icon: string; title: string; children?: ReactNode }) {
+export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-icon">{icon}</div>
+      <div className="empty-icon"><Icon size={36} strokeWidth={1.25} aria-hidden /></div>
       <strong>{title}</strong>
       {children && <p className="muted">{children}</p>}
     </div>

@@ -1,3 +1,4 @@
+import { Check, Lightbulb, PartyPopper, TriangleAlert } from 'lucide-react'
 import { isNative, saveText } from '../lib/native'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, type Report } from '../lib/supabase'
@@ -115,7 +116,7 @@ function ReportView({ r }: { r: ReportData }) {
                 <div className="row-between small">
                   <span>{b.label}</span>
                   <span>
-                    <strong>{pct(b.value)}</strong> <span className="muted">/ {b.max ? 'até' : 'mín.'} {pct(b.ideal)}</span> {ok ? '✅' : '⚠️'}
+                    <strong>{pct(b.value)}</strong> <span className="muted">/ {b.max ? 'até' : 'mín.'} {pct(b.ideal)}</span> {ok ? <Check className="inline-icon" size={16} aria-label="dentro do ideal" /> : <TriangleAlert className="inline-icon" size={16} strokeWidth={1.5} aria-label="fora do ideal" />}
                   </span>
                 </div>
                 <div className="meter rule-meter">
@@ -133,7 +134,10 @@ function ReportView({ r }: { r: ReportData }) {
         <ul className="tips">
           {r.tips.map((t, i) => (
             <li key={i} className={'tip ' + t.tone}>
-              <span className="tip-icon">{t.tone === 'alerta' ? '⚠️' : t.tone === 'parabens' ? '🎉' : '💡'}</span>
+              {(() => {
+                const Icon = t.tone === 'alerta' ? TriangleAlert : t.tone === 'parabens' ? PartyPopper : Lightbulb
+                return <Icon className="tip-icon" size={20} strokeWidth={1.5} aria-hidden />
+              })()}
               <div>
                 <strong>{t.title}</strong>
                 <p>{t.text}</p>

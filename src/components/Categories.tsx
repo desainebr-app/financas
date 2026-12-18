@@ -1,9 +1,9 @@
+import { Pencil } from 'lucide-react'
+import { CATEGORY_ICONS, CategoryIcon } from './icons'
 import { useState, type FormEvent } from 'react'
 import { supabase, type Category, type Recurring } from '../lib/supabase'
 import { money } from '../lib/format'
 import { ColorPicker, Modal, MoneyInput, moneyStr, parseMoney } from './ui'
-
-const ICONS = ['🏠', '🎓', '🛒', '🎉', '👕', '💳', '🚌', '💊', '📦', '🍔', '☕', '🎮', '📱', '🐶', '✈️', '💄', '🎁', '🏋️', '📚', '⛽', '💡', '🍺', '🎬', '🧾']
 
 export function Categories({ categories, recurring, reload }: { categories: Category[]; recurring: Recurring[]; reload: () => void }) {
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
@@ -20,7 +20,7 @@ export function Categories({ categories, recurring, reload }: { categories: Cate
         <ul className="cat-list">
           {categories.map((c) => (
             <li key={c.id}>
-              <span className="exp-icon" style={{ background: `color-mix(in srgb, ${c.color} 18%, transparent)` }}>{c.icon}</span>
+              <CategoryIcon icon={c.icon} color={c.color} />
               <div className="exp-main">
                 <strong>{c.name}</strong>
                 <span className="small muted">
@@ -29,7 +29,7 @@ export function Categories({ categories, recurring, reload }: { categories: Cate
                 </span>
               </div>
               <i className="sw lg" style={{ background: c.color }} />
-              <button className="icon-btn" aria-label="Editar" onClick={() => setEditing(c)}>✏️</button>
+              <button className="icon-btn" aria-label="Editar" onClick={() => setEditing(c)}><Pencil size={18} strokeWidth={1.5} /></button>
             </li>
           ))}
         </ul>
@@ -43,7 +43,7 @@ export function Categories({ categories, recurring, reload }: { categories: Cate
           <ul className="cat-list">
             {active.map((r) => (
               <li key={r.id}>
-                <span className="exp-icon">{cat.get(r.category_id)?.icon}</span>
+                <CategoryIcon icon={cat.get(r.category_id)?.icon} color={cat.get(r.category_id)?.color} />
                 <div className="exp-main">
                   <strong>{r.description || cat.get(r.category_id)?.name}</strong>
                   <span className="small muted">todo dia {r.day} · {cat.get(r.category_id)?.name}</span>
@@ -107,8 +107,8 @@ function CategoryForm({ category, onClose, onSaved }: { category: Category | nul
         <fieldset>
           <legend>Ícone</legend>
           <div className="icon-grid">
-            {ICONS.map((i) => (
-              <button type="button" key={i} className={'icon-pick' + (i === icon ? ' on' : '')} onClick={() => setIcon(i)}>{i}</button>
+            {CATEGORY_ICONS.map(([i, Icon, label]) => (
+              <button type="button" key={i} className={'icon-pick' + (i === icon ? ' on' : '')} aria-label={label} aria-pressed={i === icon} title={label} onClick={() => setIcon(i)}><Icon size={22} strokeWidth={1.5} /></button>
             ))}
           </div>
         </fieldset>

@@ -1,3 +1,5 @@
+import { ReceiptText, Trash2 } from 'lucide-react'
+import { CategoryIcon } from './icons'
 import { useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import type { MonthData } from '../lib/data'
@@ -73,7 +75,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
 
       {!data.expenses.length && (
         <div className="card">
-          <Empty icon="🧾" title="Nenhum gasto neste mês ainda">
+          <Empty icon={ReceiptText} title="Nenhum gasto neste mês ainda">
             Registre o primeiro gasto e os gráficos aparecem aqui.
           </Empty>
           <div className="center"><button className="btn primary" onClick={onAddExpense}>+ Registrar gasto</button></div>
@@ -90,7 +92,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
             return (
               <button key={s.id} className={'card ring-card' + (blinking.has(s.id) ? ' blink-card' : '')} onClick={() => onOpenCategory(s.id)} title="Ver gastos desta categoria">
                 <Ring value={ofLimit ?? ofIncome} color={status === 'crit' ? CRIT : status === 'warn' ? WARN : s.color}>
-                  <span className="ring-icon">{s.icon}</span>
+                  <CategoryIcon icon={s.icon} color={s.color} size={32} />
                   <strong>{pct(ofLimit ?? ofIncome)}</strong>
                 </Ring>
                 <div className="ring-name">{s.name}</div>
@@ -210,7 +212,7 @@ function IncomeEditor({ ym, data, onClose, onSaved }: { ym: string; data: MonthD
           <div className="income-row" key={i}>
             <input value={r.source} placeholder="Fonte" onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, source: e.target.value } : x)))} />
             <MoneyInput value={r.amount} onChange={(v) => setRows(rows.map((x, j) => (j === i ? { ...x, amount: v } : x)))} />
-            <button type="button" className="icon-btn" aria-label="Remover" onClick={() => setRows(rows.filter((_, j) => j !== i))}>🗑</button>
+            <button type="button" className="icon-btn" aria-label="Remover" onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 size={18} strokeWidth={1.5} /></button>
           </div>
         ))}
         <button type="button" className="btn ghost" onClick={() => setRows([...rows, { id: undefined, source: '', amount: '' }])}>+ Outra fonte de renda</button>

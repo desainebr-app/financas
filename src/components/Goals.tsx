@@ -1,3 +1,4 @@
+import { Pencil, Target } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase, num, type Goal } from '../lib/supabase'
 import { money, pct, round2 } from '../lib/format'
@@ -26,7 +27,7 @@ export function Goals() {
       </div>
       {goals.length === 0 ? (
         <div className="card">
-          <Empty icon="🎯" title="Nenhuma meta ainda">Crie uma meta (viagem, reserva de emergência, notebook novo) e acompanhe quanto já guardou.</Empty>
+          <Empty icon={Target} title="Nenhuma meta ainda">Crie uma meta (viagem, reserva de emergência, notebook novo) e acompanhe quanto já guardou.</Empty>
         </div>
       ) : (
         <div className="goals">
@@ -38,7 +39,7 @@ export function Goals() {
               <div key={g.id} className="card goal">
                 <div className="row-between">
                   <strong>{g.name}</strong>
-                  <button className="icon-btn" aria-label="Editar" onClick={() => setEditing(g)}>✏️</button>
+                  <button className="icon-btn" aria-label="Editar" onClick={() => setEditing(g)}><Pencil size={18} strokeWidth={1.5} /></button>
                 </div>
                 <div className="goal-values">
                   <span className="big">{money(g.saved)}</span>

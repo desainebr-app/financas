@@ -1,3 +1,5 @@
+import { Pencil, SearchX, Trash2 } from 'lucide-react'
+import { CategoryIcon } from './icons'
 import { useState } from 'react'
 import { supabase, type Expense } from '../lib/supabase'
 import type { MonthData } from '../lib/data'
@@ -45,7 +47,7 @@ export function Expenses({ data, reload, filter, setFilter }: { data: MonthData;
       </div>
       <div className="card">
         {list.length === 0 ? (
-          <Empty icon="🔍" title="Nenhum gasto encontrado" />
+          <Empty icon={SearchX} title="Nenhum gasto encontrado" />
         ) : (
           <>
             <ul className="expense-list">
@@ -53,7 +55,7 @@ export function Expenses({ data, reload, filter, setFilter }: { data: MonthData;
                 const c = cat.get(e.category_id)
                 return (
                   <li key={e.id}>
-                    <span className="exp-icon" style={{ background: `color-mix(in srgb, ${c?.color} 18%, transparent)` }}>{c?.icon}</span>
+                    <CategoryIcon icon={c?.icon} color={c?.color} />
                     <div className="exp-main">
                       <strong>{e.description || c?.name}</strong>
                       <span className="small muted">
@@ -64,8 +66,8 @@ export function Expenses({ data, reload, filter, setFilter }: { data: MonthData;
                     </div>
                     <strong className="exp-value">{money(e.amount)}</strong>
                     <div className="exp-actions">
-                      <button className="icon-btn" aria-label="Editar" onClick={() => setEditing(e)}>✏️</button>
-                      <button className="icon-btn" aria-label="Apagar" onClick={() => remove(e)}>🗑</button>
+                      <button className="icon-btn" aria-label="Editar" onClick={() => setEditing(e)}><Pencil size={18} strokeWidth={1.5} /></button>
+                      <button className="icon-btn" aria-label="Apagar" onClick={() => remove(e)}><Trash2 size={18} strokeWidth={1.5} /></button>
                     </div>
                   </li>
                 )
