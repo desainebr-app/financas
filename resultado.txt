@@ -1,0 +1,35 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=Tino
+V2 Signer: certificate SHA-256 digest: 27edd71d9cd193a8da7ec4710dd59cd2b51a5e0bb602ba33b0346646de6a10b1
+V2 Signer: certificate SHA-1 digest: 203cb98f6ca09f57e53b4d73d3170b79b9632121
+V2 Signer: certificate MD5 digest: 8a23b2d8f13dcd5fb6000032f1e5238f
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 2048
+V2 Signer: public key SHA-256 digest: a2ab2aa2dc29a7153ed715f4a8bc545419590c50eea05bb71713edd91bb14a47
+V2 Signer: public key SHA-1 digest: bde1047d6f9d3e813504d0b86caa1315993b468b
+V2 Signer: public key MD5 digest: 8dcee1729e70418ef90cdf8e7409cc05
+Verification successful
+package: name='io.github.desainebrapp.tino' versionCode='1' versionName='1.0.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+targetSdkVersion:'37'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='io.github.desainebrapp.tino.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.desainebrapp.tino/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.desainebrapp.tino/.MainActivity
+TotalTime: 2415
+WaitTime: 2420
+Complete
+TELA DE LOGIN: OK
+SERVIDOR RESPONDEU: OK

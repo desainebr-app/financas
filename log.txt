@@ -1,0 +1,33 @@
+12-18 19:13:35.678  2066  2066 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~H4wtU_uhcdzFJF3zR9OwDA==/com.google.android.webview-G8CrN0kYIljYv8egFRdn8g==/WebViewGoogle.apk): ok
+12-18 19:13:35.698  2066  2133 I chromium: [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-18 19:13:35.700  2066  2133 I chromium: [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-18 19:13:36.073   554   638 I ActivityManager: Start proc 2139:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {io.github.desainebrapp.tino/org.chromium.content.app.SandboxedProcessService0:0}
+12-18 19:13:36.227  2139  2139 I cr_WebViewApkApp: Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-18 19:13:36.303   554   590 I ActivityManager: Start proc 2167:com.google.android.webview:webview_service/u0a151 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-18 19:13:36.343  2066  2165 W chromium: [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-18 19:13:36.705  2066  2066 D Capacitor: Starting BridgeActivity
+12-18 19:13:36.962  2139  2177 W chromium: [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-18 19:13:36.964  2139  2177 W chromium: [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-18 19:13:37.499  2139  2177 I chromium: [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-18 19:13:37.567  2139  2177 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-18 19:13:37.847  2139  2177 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-18 19:13:37.849  2300  2300 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 19:13:37.872  2300  2300 I AndroidRuntime: Using default boot image
+12-18 19:13:37.872  2300  2300 I AndroidRuntime: Leaving lock profiling enabled
+12-18 19:13:38.317  2300  2300 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-18 19:13:38.522  2300  2300 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-18 19:13:40.163  2300  2300 D AndroidRuntime: Shutting down VM
+12-18 19:13:40.836  1167  2580 W chromium: [1218/191340.836860:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-18 19:13:41.479  1167  1455 W FontLog : 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@242335041@24.23.35 (190800-0):4)
+12-18 19:13:43.920   554   590 I ActivityManager: Start proc 2808:com.google.android.webview:webview_apk/u0a151 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-18 19:13:44.097   554   653 W JobServiceContext: Sending onNetworkChanged for a job that isn't started. JobStatus{d7693b4 #u0a151/83 com.google.android.webview/org.chromium.android_webview.services.AwVariationsSeedFetcher u=0 s=10151 NET CHARGING READY}
+12-18 19:13:44.097   554   653 W JobServiceContext: Sending onNetworkChanged for a job that isn't started. JobStatus{8817ee2 #u0a151/110 com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService u=0 s=10151 NET READY}
+12-18 19:13:44.447  2820  2820 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 19:13:44.458  2820  2820 I AndroidRuntime: Using default boot image
+12-18 19:13:44.458  2820  2820 I AndroidRuntime: Leaving lock profiling enabled
+12-18 19:13:44.720  2820  2820 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-18 19:13:44.825  2820  2820 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-18 19:13:45.625  2808  2880 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-636771938:56)
+12-18 19:13:45.924  2833  2912 D nativeloader: Load /data/app/~~dFuHBZ-Qi7u6ZzoRw2sx6g==/com.android.chrome-IUdGjBTC-y6cwXnEwHsZbw==/Chrome.apk!/lib/x86_64/libchromium_android_linker.so using ns clns-8 from class loader (caller=/data/app/~~dFuHBZ-Qi7u6ZzoRw2sx6g==/com.android.chrome-IUdGjBTC-y6cwXnEwHsZbw==/Chrome.apk): ok
+12-18 19:13:46.079  2139  2177 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-18 19:13:46.454  2820  2820 D AndroidRuntime: Shutting down VM
