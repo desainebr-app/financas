@@ -5,6 +5,7 @@ import { applyTheme } from './lib/theme'
 import { useMonthData } from './lib/data'
 import { addMonths, currentMonth, firstDay, lastDay, monthLabel } from './lib/format'
 import { buildReport } from './lib/insights'
+import { Avatar, Logo } from './components/ui'
 import { Auth, NewPassword } from './components/Auth'
 import { Onboarding, Settings } from './components/Settings'
 import { Dashboard } from './components/Dashboard'
@@ -17,7 +18,7 @@ import { PlanView } from './components/PlanView'
 import { AlertBanner, useAcks } from './components/Alerts'
 import { buildAlerts, buildPlan } from './lib/plan'
 
-type Tab = 'painel' | 'gastos' | 'plano' | 'categorias' | 'metas' | 'fechamento' | 'ajustes'
+type Tab = 'painel' | 'gastos' | 'plano' | 'categorias' | 'metas' | 'fechamento' | 'perfil'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'painel', label: 'Painel' },
   { id: 'gastos', label: 'Gastos' },
@@ -25,7 +26,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'fechamento', label: 'Fechamento' },
   { id: 'metas', label: 'Metas' },
   { id: 'categorias', label: 'Categorias' },
-  { id: 'ajustes', label: 'Ajustes' },
 ]
 
 export default function App() {
@@ -45,7 +45,7 @@ export default function App() {
   useEffect(() => {
     if (!session) {
       setProfile(null)
-      applyTheme('#6d5dfc', window.matchMedia('(prefers-color-scheme: dark)').matches)
+      applyTheme('#00b894', window.matchMedia('(prefers-color-scheme: dark)').matches)
       return
     }
     supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => {
@@ -112,7 +112,7 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden />Minhas Finanças</div>
+        <button className={'brand brand-btn' + (tab === 'perfil' ? ' on' : '')} onClick={() => setTab('perfil')} aria-label="Tino: abrir meu perfil"><Logo size={32} />Tino</button>
         <nav className="tabs" aria-label="Seções">
           {TABS.map((t) => (
             <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)}>
@@ -122,6 +122,7 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
         </nav>
         <div className="user">
           <span className="muted small hide-sm">Olá, {profile.name || email}</span>
+          <button className="avatar-btn" onClick={() => setTab('perfil')} aria-label="Abrir meu perfil"><Avatar profile={profile} size={34} /></button>
           <button className="btn ghost small" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       </header>
@@ -159,7 +160,7 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
         {data && tab === 'fechamento' && <Reports ym={ym} data={data} setYm={setYm} />}
         {tab === 'metas' && <Goals />}
         {data && tab === 'categorias' && <Categories categories={data.categories} recurring={data.recurring} reload={reload} />}
-        {tab === 'ajustes' && <Settings profile={profile} email={email} onSaved={setProfile} />}
+        {tab === 'perfil' && <Settings profile={profile} email={email} onSaved={setProfile} />}
       </main>
 
       {data && (
