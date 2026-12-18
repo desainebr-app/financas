@@ -200,10 +200,6 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .empty-icon { font-size: 2.2rem; }
 .empty p { margin: 0; max-width: 380px; }
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 0.88rem; }
-.chip.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
-.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
 .icon-pick { height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 1.2rem; }
 .icon-pick.on { border-color: var(--accent); background: var(--accent-soft); }
