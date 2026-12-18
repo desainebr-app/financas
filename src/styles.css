@@ -382,3 +382,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .alert-dialog strong { font-size: 1.35rem; display: block; }
 .alert-dialog p { margin: 8px 0 20px; line-height: 1.45; }
 .alert-dialog .btn { width: 100%; min-height: 48px; }
+
+/* thin line icons */
+.cat-icon { border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--tile); color: var(--line-light); }
+[data-theme='dark'] .cat-icon { color: var(--line-dark); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+.ring-card .cat-icon { border-radius: 50%; }
+.icon-pick { display: grid; place-items: center; color: var(--text); }
+.icon-btn { color: var(--text-2); }
+.tip-icon { flex: none; color: var(--accent-text); }
+.inline-icon { vertical-align: -3px; }
+@media (max-width: 640px) { .toolbar .search { flex: none; min-height: 44px; } }
