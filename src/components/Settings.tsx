@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import { supabase, type Profile } from '../lib/supabase'
 import { applyTheme } from '../lib/theme'
 import { firstDay, currentMonth } from '../lib/format'
-import { ColorPicker, MoneyInput, parseMoney } from './ui'
+import { canInstall, install, isInstalled, isIOS, subscribeInstall } from '../lib/install'
+import { Avatar, ColorPicker, MoneyInput, parseMoney } from './ui'
 
 export function Settings({ profile, email, onSaved }: { profile: Profile; email: string; onSaved: (p: Profile) => void }) {
   const [name, setName] = useState(profile.name ?? '')
@@ -16,7 +17,7 @@ export function Settings({ profile, email, onSaved }: { profile: Profile; email:
   async function save(e: FormEvent) {
     e.preventDefault()
     const { data, error } = await supabase.from('profiles').update({ name, theme_color: color, dark_mode: dark }).eq('id', profile.id).select().single()
-    setMsg(error ? error.message : 'Preferências salvas.')
+    setMsg(error ? error.message : 'Perfil salvo.')
     if (data) onSaved(data as Profile)
   }
 
@@ -30,11 +31,11 @@ export function Settings({ profile, email, onSaved }: { profile: Profile; email:
   return (
     <div className="stack-lg narrow">
       <form className="card stack" onSubmit={save}>
-        <h2 className="section-title">Seu perfil e aparência</h2>
+        <h2 className="section-title">Meu perfil</h2>
+        <PhotoField profile={profile} onSaved={onSaved} />
         <label>Nome<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label>Email<input value={email} disabled /></label>
-        <fieldset>
-          <legend>Cor do seu sistema</legend>
+                <fieldset>
+          <legend>Cor do meu app</legend>
           <ColorPicker value={color} onChange={(c) => { setColor(c); preview(c, dark) }} />
           <span className="hint">Use o "+" para escolher qualquer cor.</span>
         </fieldset>
@@ -42,15 +43,128 @@ export function Settings({ profile, email, onSaved }: { profile: Profile; email:
           <input type="checkbox" checked={dark} onChange={(e) => { setDark(e.target.checked); preview(color, e.target.checked) }} />
           Modo escuro
         </label>
-        <button className="btn primary">Salvar preferências</button>
+        <button className="btn primary">Salvar perfil</button>
       </form>
+      {msg && <div className="notice ok" role="status">{msg}</div>}
+      <EmailCard email={email} />
       <form className="card stack" onSubmit={changePassword}>
         <h2 className="section-title">Trocar senha</h2>
         <label>Nova senha<input type="password" minLength={6} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></label>
         <button className="btn ghost">Alterar senha</button>
       </form>
-      {msg && <div className="notice ok">{msg}</div>}
+      <InstallCard />
     </div>
+  )
+}
+
+async function squarePhoto(file: File) {
+  const bmp = await createImageBitmap(file)
+  const side = Math.min(bmp.width, bmp.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 320
+  canvas.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 320, 320)
+  return canvas.toDataURL('image/jpeg', 0.82)
+}
+
+function PhotoField({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
+  const [err, setErr] = useState<string | null>(null)
+  async function store(avatar: string | null) {
+    setErr(null)
+    const { error } = await supabase.from('profiles').update({ avatar }).eq('id', profile.id)
+    if (error) setErr('Não consegui salvar a foto. Tente de novo.')
+    else onSaved({ ...profile, avatar })
+  }
+  async function pick(file: File | undefined) {
+    if (!file) return
+    try {
+      await store(await squarePhoto(file))
+    } catch {
+      setErr('Não consegui abrir essa foto. Tente uma em JPG ou PNG.')
+    }
+  }
+  return (
+    <div className="photo-row">
+      <Avatar profile={profile} size={76} />
+      <div className="stack" style={{ gap: 8 }}>
+        <label className="btn ghost small photo-pick">
+          {profile.avatar ? 'Trocar foto' : 'Colocar foto'}
+          <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        {profile.avatar && <button type="button" className="link small" onClick={() => store(null)}>Remover foto</button>}
+        {err && <span className="hint" role="alert">{err}</span>}
+      </div>
+    </div>
+  )
+}
+
+/** Changing the address asks for the current password, then for confirmation by email. */
+function EmailCard({ email }: { email: string }) {
+  const [next, setNext] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setMsg(null)
+    if (!confirming) {
+      if (next.trim().toLowerCase() === email.toLowerCase()) return setMsg({ ok: false, text: 'Esse já é o seu email.' })
+      return setConfirming(true)
+    }
+    setBusy(true)
+    const { error: wrong } = await supabase.auth.signInWithPassword({ email, password })
+    if (wrong) {
+      setBusy(false)
+      return setMsg({ ok: false, text: wrong.status === 400 ? 'Senha incorreta.' : 'Não consegui confirmar agora. Tente de novo em alguns minutos.' })
+    }
+    const { error } = await supabase.auth.updateUser({ email: next.trim() }, { emailRedirectTo: window.location.origin + window.location.pathname })
+    setBusy(false)
+    if (error) return setMsg({ ok: false, text: error.status === 429 ? 'Muitos emails enviados agora. Tente de novo em uma hora.' : 'Não consegui trocar o email. Confira o endereço e tente de novo.' })
+    setMsg({ ok: true, text: `Falta confirmar: abra os links que enviamos para ${email} e para ${next.trim()}. Até lá, continue entrando com o email atual.` })
+    setConfirming(false)
+    setPassword('')
+    setNext('')
+  }
+
+  return (
+    <form className="card stack" onSubmit={submit}>
+      <h2 className="section-title" style={{ margin: 0 }}>Trocar email</h2>
+      <p className="muted" style={{ margin: 0 }}>Email atual: {email}</p>
+      {confirming ? (
+        <>
+          <div className="notice ok">Trocar para <strong>{next.trim()}</strong>? Digite sua senha para confirmar.</div>
+          <label>Senha atual<input type="password" required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+          <div className="row-between">
+            <button type="button" className="btn ghost" onClick={() => { setConfirming(false); setPassword(''); setMsg(null) }}>Cancelar</button>
+            <button className="btn primary" disabled={busy}>{busy ? 'Enviando…' : 'Confirmar troca'}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <label>Novo email<input type="email" required value={next} onChange={(e) => setNext(e.target.value)} autoComplete="email" /></label>
+          <button className="btn ghost">Trocar email</button>
+        </>
+      )}
+      {msg && <div className={'notice ' + (msg.ok ? 'ok' : 'err')} role="status">{msg.text}</div>}
+    </form>
+  )
+}
+
+function InstallCard() {
+  const ready = useSyncExternalStore(subscribeInstall, canInstall)
+  if (isInstalled()) return null
+  return (
+    <section className="card stack">
+      <h2 className="section-title" style={{ margin: 0 }}>Instalar o Tino</h2>
+      {ready ? (
+        <button className="btn primary" onClick={install}>Instalar aplicativo</button>
+      ) : isIOS() ? (
+        <p className="muted" style={{ margin: 0 }}>No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
+      ) : (
+        <p className="muted" style={{ margin: 0 }}>No menu do navegador, escolha "Instalar aplicativo" ou "Adicionar à tela inicial".</p>
+      )}
+    </section>
   )
 }
 
@@ -96,7 +210,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: 
         {step === 2 && (
           <>
             <h1>Escolha a cor do seu sistema</h1>
-            <p className="muted">Dá para trocar quando quiser em Ajustes.</p>
+            <p className="muted">Dá para trocar quando quiser em Perfil.</p>
             <ColorPicker value={color} onChange={(c) => { setColor(c); applyTheme(c, profile.dark_mode) }} />
             <div className="preview-chip" style={{ background: color }}>Prévia</div>
           </>

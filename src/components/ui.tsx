@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import type { Profile } from '../lib/supabase'
 import { PRESET_COLORS } from '../lib/theme'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -67,4 +68,21 @@ export function Empty({ icon, title, children }: { icon: string; title: string; 
       {children && <p className="muted">{children}</p>}
     </div>
   )
+}
+
+export function Logo({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 112 112" aria-hidden>
+      <rect width="112" height="112" rx="26" fill="var(--accent)" />
+      <circle cx="56" cy="56" r="34" fill="#fff" />
+      <path d="M41 57l11 11 20-23" fill="none" stroke="var(--logo-check)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function Avatar({ profile, size }: { profile: Pick<Profile, 'name' | 'avatar'>; size: number }) {
+  const style = { width: size, height: size, fontSize: size * 0.42 }
+  return profile.avatar
+    ? <img className="avatar" src={profile.avatar} alt="" style={style} />
+    : <span className="avatar" style={style} aria-hidden>{(profile.name || '?').trim()[0]?.toUpperCase()}</span>
 }

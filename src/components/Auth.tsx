@@ -1,3 +1,4 @@
+import { Logo } from './ui'
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -39,7 +40,7 @@ export function Auth() {
   return (
     <div className="auth-wrap">
       <div className="auth-card card">
-        <div className="brand"><span className="brand-mark" aria-hidden />Minhas Finanças</div>
+        <div className="brand"><Logo />Tino</div>
         <h1>{mode === 'entrar' ? 'Entrar' : mode === 'criar' ? 'Criar conta' : 'Recuperar senha'}</h1>
         <p className="muted">
           {mode === 'esqueci' ? 'Informe seu email para receber o link.' : 'Organize sua renda e seus gastos do mês.'}

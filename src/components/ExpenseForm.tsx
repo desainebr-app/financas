@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { supabase, type Category, type Expense, type PaymentMethod } from '../lib/supabase'
 import { PAYMENT_LABEL, monthOf, round2, shiftDate, today, firstDay } from '../lib/format'
+import { parseSpoken } from '../lib/voice'
+import { FileImport } from './FileImport'
+import { VoiceInput } from './VoiceInput'
 import { Modal, MoneyInput, moneyStr, parseMoney } from './ui'
 
 type Props = {
@@ -22,6 +25,26 @@ export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved
   const [recurring, setRecurring] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const [mode, setMode] = useState<'digitar' | 'falar' | 'arquivo'>('digitar')
+  const [spokenMsg, setSpokenMsg] = useState<string | null>(null)
+
+  function fillFromSpeech(text: string) {
+    const s = parseSpoken(text, categories)
+    const other = categories.find((c) => /outr[oa]s/i.test(c.name))
+    const category = s.categoryId ?? other?.id
+    // every phrase describes one whole expense, so nothing is left over from the previous one
+    setAmount(s.amount ? s.amount.toFixed(2).replace('.', ',') : '')
+    if (category) setCategoryId(category)
+    setDescription(s.description)
+    setDate(s.date ?? defaultDate ?? today())
+    setMethod(s.method ?? 'pix')
+    setInstallments(s.installments)
+    setRecurring(false)
+    setErr(null)
+    const missing = [!s.amount && 'o valor', !s.categoryId && 'a categoria'].filter(Boolean).join(' e ')
+    setSpokenMsg(missing ? `Não entendi ${missing}. Complete abaixo.` : 'Preenchido! Confira e toque em Salvar.')
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -73,7 +96,17 @@ export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved
 
   return (
     <Modal title={editing ? 'Editar gasto' : 'Novo gasto'} onClose={onClose}>
-      <form className="stack" onSubmit={submit}>
+      {!editing && (
+        <div className="modes" role="group" aria-label="Como registrar">
+          {([['digitar', 'Digitar'], ['falar', 'Falar'], ['arquivo', 'Arquivo']] as const).map(([k, label]) => (
+            <button type="button" key={k} className={mode === k ? 'on' : ''} aria-pressed={mode === k} onClick={() => setMode(k)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {mode === 'arquivo' && <FileImport categories={categories} onSaved={onSaved} onClose={onClose} />}
+      {mode !== 'arquivo' && <form className="stack" onSubmit={submit}>
+        {mode === 'falar' && <VoiceInput onText={fillFromSpeech} />}
+        {mode === 'falar' && spokenMsg && <div className="notice ok" role="status">{spokenMsg}</div>}
         <label>
           Valor
           <MoneyInput value={amount} onChange={setAmount} autoFocus />
@@ -128,7 +161,7 @@ export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved
         )}
         {err && <div className="notice err">{err}</div>}
         <button className="btn primary" disabled={busy || !categoryId}>{busy ? 'Salvando…' : 'Salvar gasto'}</button>
-      </form>
+      </form>}
     </Modal>
   )
 }
