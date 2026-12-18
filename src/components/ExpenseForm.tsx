@@ -17,7 +17,7 @@ type Props = {
 export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved }: Props) {
   const editing = !!expense
   const [amount, setAmount] = useState(moneyStr(expense?.amount))
-  const [categoryId, setCategoryId] = useState(expense?.category_id ?? categories[0]?.id ?? '')
+  const [categoryId, setCategoryId] = useState(expense?.category_id ?? '')
   const [description, setDescription] = useState(expense?.description.replace(/ \(\d+\/\d+\)$/, '') ?? '')
   const [date, setDate] = useState(expense?.spent_on ?? defaultDate ?? today())
   const [method, setMethod] = useState<PaymentMethod>(expense?.payment_method ?? 'pix')
@@ -111,17 +111,13 @@ export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved
           Valor
           <MoneyInput value={amount} onChange={setAmount} autoFocus />
         </label>
-        <fieldset>
-          <legend>Categoria</legend>
-          <div className="chips">
-            {categories.map((c) => (
-              <button type="button" key={c.id} className={'chip' + (c.id === categoryId ? ' on' : '')} onClick={() => setCategoryId(c.id)}>
-                <span className="dot" style={{ background: c.color }} />
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <label>
+          Categoria
+          <select required value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="" disabled>Escolha uma categoria</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
         <label>
           Descrição
           <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: almoço com a turma" />
@@ -160,7 +156,7 @@ export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved
           </label>
         )}
         {err && <div className="notice err">{err}</div>}
-        <button className="btn primary" disabled={busy || !categoryId}>{busy ? 'Salvando…' : 'Salvar gasto'}</button>
+        <button className="btn primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar gasto'}</button>
       </form>}
     </Modal>
   )
