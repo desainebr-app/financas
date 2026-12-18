@@ -1,4 +1,4 @@
-# Minhas Finanças
+# Tino
 
 Controle financeiro pessoal com login por email e senha, várias pessoas na mesma instalação (cada uma vê só os próprios dados).
 
