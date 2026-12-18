@@ -71,7 +71,7 @@ export function useMonthData(ym: string) {
         setError(err.message)
         return
       }
-      const categories = num(cats.data as Category[], ['monthly_limit'])
+      const categories = num(cats.data as Category[], ['monthly_limit']).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
       const incomeHistory = num(incs.data as Income[], ['amount'])
       const incomes = incomeHistory.filter((i) => monthOf(i.month) === ym)
       const history = num(exps.data as Expense[], ['amount'])
