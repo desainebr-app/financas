@@ -46,7 +46,7 @@ export function Goals() {
                 </div>
                 <div className="meter lg"><div style={{ width: `${Math.min(100, p * 100)}%` }} /></div>
                 <div className="row-between small">
-                  <span>{p >= 1 ? '🎉 Meta atingida!' : `${pct(p)} concluído`}</span>
+                  <span>{p >= 1 ? 'Meta atingida!' : `${pct(p)} concluído`}</span>
                   {perMonth != null && p < 1 && <span className="muted">guarde {money(perMonth)}/mês</span>}
                 </div>
                 <button className="btn ghost" onClick={() => setDeposit(g)}>+ Guardar dinheiro</button>

@@ -60,7 +60,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
         <div className="card kpi">
           <span className="muted">Saldo restante</span>
           <strong className={balance < 0 ? 'neg' : ''}>{money(balance)}</strong>
-          <span className="small muted">{balance < 0 ? '⚠ gastou mais do que ganhou' : 'disponível'}</span>
+          <span className="small muted">{balance < 0 ? 'gastou mais do que ganhou' : 'disponível'}</span>
         </div>
         <div className="card kpi">
           <span className="muted">Renda já usada</span>
@@ -98,7 +98,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
                 <div className="small muted">
                   {s.limit ? `de ${money(s.limit)} (limite)` : `${pct(ofIncome)} da renda`}
                 </div>
-                {status && <span className={'badge ' + status}>{status === 'crit' ? '⛔ Passou do limite' : '⚠ Perto do limite'}</span>}
+                {status && <span className={'badge ' + status}>{status === 'crit' ? 'Passou do limite' : 'Perto do limite'}</span>}
               </button>
             )
           })}
@@ -115,7 +115,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
                 {used.map((s) => (
                   <li key={s.id}>
                     <i className="sw" style={{ background: s.color }} />
-                    <span>{s.icon} {s.name}</span>
+                    <span>{s.name}</span>
                     <span className="muted">{pct(s.total / total)}</span>
                   </li>
                 ))}
@@ -147,7 +147,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
                 const diff = s.total - s.prev
                 return (
                   <tr key={s.id} onClick={() => onOpenCategory(s.id)} className="clickable">
-                    <td><i className="sw" style={{ background: s.color }} /> {s.icon} {s.name}</td>
+                    <td><i className="sw" style={{ background: s.color }} /> {s.name}</td>
                     <td className="num">{money(s.total)}</td>
                     <td className="num">{s.limit ? money(s.limit) : <span className="muted">—</span>}</td>
                     <td className="num">{income ? pct(s.total / income) : '—'}</td>

@@ -93,7 +93,7 @@ function ReportView({ r }: { r: ReportData }) {
             <ol className="ranking">
               {ranking.map((s) => (
                 <li key={s.id}>
-                  <span>{s.icon} {s.name}</span>
+                  <span>{s.name}</span>
                   <div className="meter"><div style={{ width: `${(s.total / ranking[0].total) * 100}%`, background: s.color }} /></div>
                   <strong>{money(s.total)}</strong>
                 </li>
@@ -129,7 +129,7 @@ function ReportView({ r }: { r: ReportData }) {
       </section>
 
       <section className="card">
-        <h2 className="section-title">💡 Ideias para o próximo mês</h2>
+        <h2 className="section-title">Ideias para o próximo mês</h2>
         <ul className="tips">
           {r.tips.map((t, i) => (
             <li key={i} className={'tip ' + t.tone}>

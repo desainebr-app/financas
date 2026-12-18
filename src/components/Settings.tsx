@@ -260,7 +260,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: 
         <div className="steps">{[0, 1, 2].map((i) => <span key={i} className={i <= step ? 'on' : ''} />)}</div>
         {step === 0 && (
           <>
-            <h1>Bem-vindo(a)! 👋</h1>
+            <h1>Bem-vindo(a)!</h1>
             <p className="muted">Como você quer ser chamado(a)?</p>
             <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
           </>

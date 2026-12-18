@@ -35,11 +35,11 @@ export function Expenses({ data, reload, filter, setFilter }: { data: MonthData;
   return (
     <div className="stack">
       <div className="toolbar">
-        <input className="search" placeholder="🔎 Buscar gasto…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="search" placeholder="Buscar gasto…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">Todas as categorias</option>
           {data.categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+            <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
       </div>
@@ -58,8 +58,8 @@ export function Expenses({ data, reload, filter, setFilter }: { data: MonthData;
                       <strong>{e.description || c?.name}</strong>
                       <span className="small muted">
                         {dateLabel(e.spent_on)} · {c?.name} · {PAYMENT_LABEL[e.payment_method]}
-                        {e.recurring_id && ' · 🔁 mensal'}
-                        {e.installment_total && ' · 💳 parcelado'}
+                        {e.recurring_id && ' · mensal'}
+                        {e.installment_total && ' · parcelado'}
                       </span>
                     </div>
                     <strong className="exp-value">{money(e.amount)}</strong>
