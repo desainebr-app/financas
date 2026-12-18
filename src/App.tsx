@@ -16,6 +16,7 @@ import { Goals } from './components/Goals'
 import { Reports } from './components/Reports'
 import { PlanView } from './components/PlanView'
 import { AlertBanner, useAcks } from './components/Alerts'
+import { isNative, newerVersion, onBack, APK_URL } from './lib/native'
 import { buildAlerts, buildPlan } from './lib/plan'
 
 type Tab = 'painel' | 'gastos' | 'plano' | 'metas' | 'fechamento' | 'perfil'
@@ -105,6 +106,17 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
     autoCloseLastMonth().then(setClosedNotice)
   }, [])
 
+  useEffect(() => onBack(() => {
+    if (tab === 'painel') return false
+    setTab('painel')
+    return true
+  }), [tab])
+
+  const [update, setUpdate] = useState<string | null>(null)
+  useEffect(() => {
+    if (isNative) newerVersion().then((v) => setUpdate(v?.version ?? null)).catch(() => {})
+  }, [])
+
   const showsMonth = tab === 'painel' || tab === 'gastos' || tab === 'plano' || tab === 'fechamento'
   const defaultDate = ym === currentMonth() ? undefined : `${ym}-01`
 
@@ -127,6 +139,12 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
       </header>
 
       <main className="content">
+        {update && (
+          <div className="notice ok row-between">
+            <span>Há uma versão nova do Tino ({update}).</span>
+            <button className="link" onClick={() => window.open(APK_URL, '_blank')}>Atualizar</button>
+          </div>
+        )}
         {closedNotice && (
           <div className="notice ok row-between no-print">
             <span>O relatório de {monthLabel(closedNotice)} está pronto, com ideias para este mês.</span>

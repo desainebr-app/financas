@@ -363,3 +363,12 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .privacy p { margin: 0; line-height: 1.5; }
 .privacy h3 { font-size: 0.95rem; margin: 14px 0 4px; }
 .privacy summary { cursor: pointer; font-weight: 600; color: var(--accent-text); padding: 6px 0; }
+
+/* keep clear of the phone's status and navigation bars */
+:root { --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+.topbar { padding-top: calc(10px + var(--sat)); }
+.auth-wrap { padding-top: calc(24px + var(--sat)); padding-bottom: calc(24px + var(--sab)); }
+.modal-bg { padding-top: calc(16px + var(--sat)); padding-bottom: calc(16px + var(--sab)); }
+.modal { max-height: calc(100dvh - 32px - var(--sat) - var(--sab)); }
+.fab { bottom: calc(16px + var(--sab)); }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
