@@ -5,12 +5,17 @@ app=io.github.desainebrapp.tino
 adb install public/tino.apk 2>&1 | tee -a out/resultado.txt
 # the emulator's own home screen sometimes hangs and covers the app
 adb shell settings put global hide_error_dialogs 1
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
 adb logcat -c
 adb shell am start -W -n $app/.MainActivity | tee -a out/resultado.txt
 ok=
 for i in $(seq 1 20); do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml out/tela.xml >/dev/null 2>&1
   grep -q 'Criar conta' out/tela.xml 2>/dev/null && ok=1 && break
+  # "Close app" on someone else's error dialog
+  if grep -q 'Close app' out/tela.xml 2>/dev/null; then
+    adb shell input tap $(python3 -c "import re; b=re.search(r'text=\"Close app\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', open('out/tela.xml').read()); a,c,d,e=map(int,b.groups()); print((a+d)//2,(c+e)//2)")
+  fi
   sleep 3
 done
 adb exec-out screencap -p > out/tela.png
