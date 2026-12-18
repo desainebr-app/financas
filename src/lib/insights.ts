@@ -88,7 +88,7 @@ export function buildReport(ym: string, categories: Category[], incomes: Income[
     if (s.limit && s.total > s.limit) {
       tips.push({
         tone: 'alerta',
-        title: `${s.icon} ${s.name} passou do limite`,
+        title: `${s.name} passou do limite`,
         text: `Gastou ${money(s.total)} com limite de ${money(s.limit)} (${money(s.total - s.limit)} a mais).`,
       })
     }
@@ -99,7 +99,7 @@ export function buildReport(ym: string, categories: Category[], incomes: Income[
       const target = round2(Math.min(s.total, s.avg3 || s.total) * 0.8)
       tips.push({
         tone: 'dica',
-        title: `${s.icon} ${s.name} levou ${pct(s.total / income)} da sua renda`,
+        title: `${s.name} levou ${pct(s.total / income)} da sua renda`,
         text: `Que tal um limite de ${money(target)} no próximo mês? Isso libera cerca de ${money(s.total - target)}.`,
       })
     }
@@ -112,7 +112,7 @@ export function buildReport(ym: string, categories: Category[], incomes: Income[
     const cap = round2(monthly * 2)
     tips.push({
       tone: 'dica',
-      title: `${s.icon} ${s.name}: compre a cada 3 meses`,
+      title: `${s.name}: compre a cada 3 meses`,
       text: `Em vez de comprar todo mês, junte as compras numa vez por trimestre com teto de ${money(cap)}. Economia estimada: ${money(monthly * 3 - cap)} a cada 3 meses.`,
     })
   }
@@ -133,14 +133,14 @@ export function buildReport(ym: string, categories: Category[], incomes: Income[
   for (const s of stats.filter((s) => s.prev > 50 && s.total > s.prev * 1.25)) {
     tips.push({
       tone: 'alerta',
-      title: `${s.icon} ${s.name} subiu ${pct(s.total / s.prev - 1)}`,
+      title: `${s.name} subiu ${pct(s.total / s.prev - 1)}`,
       text: `Foi de ${money(s.prev)} para ${money(s.total)} em relação ao mês anterior.`,
     })
   }
   for (const s of stats.filter((s) => s.prev > 50 && s.total < s.prev * 0.8)) {
     tips.push({
       tone: 'parabens',
-      title: `${s.icon} ${s.name} caiu ${pct(1 - s.total / s.prev)}`,
+      title: `${s.name} caiu ${pct(1 - s.total / s.prev)}`,
       text: `Você gastou ${money(s.prev - s.total)} a menos que no mês anterior. Continue assim!`,
     })
   }

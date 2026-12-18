@@ -58,4 +58,14 @@ function mix(a: string, b: string, t: number) {
   return '#' + ra.map((v, i) => Math.round(v + (rb[i] - v) * t).toString(16).padStart(2, '0')).join('')
 }
 
+/** Colours of a category icon: soft tile with a stronger line, or solid tile with a white line when the colour is near black. */
+export function iconTones(color: string) {
+  if (luminance(color) < 0.03) return { tile: color, light: '#ffffff', dark: '#ffffff' }
+  let light = mix(color, '#000000', 0.15)
+  for (let i = 2; i < 9 && contrast(light, '#ffffff') < 3.6; i++) light = mix(color, '#000000', i * 0.1)
+  let dark = color
+  for (let i = 1; i < 9 && contrast(dark, '#17181c') < 4.5; i++) dark = mix(color, '#ffffff', i * 0.1)
+  return { tile: `color-mix(in srgb, ${color} 18%, transparent)`, light, dark }
+}
+
 export const PRESET_COLORS = ['#6d5dfc', '#257de0', '#00b894', '#008a17', '#f2a600', '#f47230', '#ec4647', '#e24d8b', '#111827']
