@@ -3,6 +3,8 @@
 set -x
 app=io.github.desainebrapp.tino
 adb install public/tino.apk 2>&1 | tee -a out/resultado.txt
+# the emulator's own home screen sometimes hangs and covers the app
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am start -W -n $app/.MainActivity | tee -a out/resultado.txt
 ok=
