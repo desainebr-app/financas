@@ -233,7 +233,7 @@ function AlertDemo({ s }: { s: number }) {
   const over = s === 2
   return (
     <Screen tab="Painel" y={s === 3 ? 150 : 0} modal={s < 3 && (
-      <div key={String(over)} className={'tu-alert tu-pop' + (over ? ' over' : '')}>
+      <div key={String(over)} className={'tu-alert' + (over ? ' over' : '')}>
         <span>Saídas/Lazer</span><b>{over ? 'Passou R$ 22,00 do limite' : 'Já usou 88% do limite'}</b>
         <p>{over ? 'R$ 172,00 de R$ 150,00. Segure os gastos aqui até o fim do mês.' : 'R$ 132,00 de R$ 150,00. Vá com calma até o fim do mês.'}</p>
         <span className="tu-btn tu-ok" data-t="ok">OK, entendi</span>

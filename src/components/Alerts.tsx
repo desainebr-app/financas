@@ -1,4 +1,6 @@
+import { OctagonAlert, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { chime } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import type { Alert } from '../lib/plan'
 import { firstDay, money, pct } from '../lib/format'
@@ -30,20 +32,25 @@ export function AlertDialog({ alert: a, onAck }: { alert: Alert; onAck: (a: Aler
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
-    if (d && !d.open) d.showModal()
+    if (d && !d.open) {
+      d.showModal()
+      chime(a.level === 'passou')
+    }
   }, [])
   const over = a.level === 'passou'
+  const Icon = over ? OctagonAlert : TriangleAlert
   const of = a.source === 'limite' ? 'do limite' : 'do sugerido'
   return (
     <dialog
       ref={ref}
-      className={'alert-dialog blink no-print ' + a.level}
+      className={'alert-dialog no-print ' + a.level}
       aria-labelledby="alert-title"
       onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()}
       onCancel={(e) => e.preventDefault()}
       onClose={() => ref.current?.showModal()}
     >
-      <h2 id="alert-title">{a.name}</h2>
+      <span className="alert-icon" aria-hidden><Icon size={26} strokeWidth={1.75} /></span>
+      <h2 id="alert-title" tabIndex={-1} autoFocus style={{ outline: "none" }}>{a.name}</h2>
       <strong>{over ? `Passou ${money(a.spent - a.cap)} ${of}` : `Já usou ${pct(a.spent / a.cap)} ${of}`}</strong>
       <p>{money(a.spent)} de {money(a.cap)}. {over ? 'Segure os gastos aqui até o fim do mês.' : 'Vá com calma até o fim do mês.'}</p>
       <button className="btn alert-ok" onClick={() => onAck(a)}>OK, entendi</button>
