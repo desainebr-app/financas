@@ -15,6 +15,7 @@ import { Categories } from './components/Categories'
 import { Goals } from './components/Goals'
 import { Reports } from './components/Reports'
 import { PlanView } from './components/PlanView'
+import { Tutorial } from './components/Tutorial'
 import { AlertDialog, useAcks } from './components/Alerts'
 import { isNative, newerVersion, onBack, APK_URL } from './lib/native'
 import { buildAlerts, buildPlan } from './lib/plan'
@@ -32,6 +33,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [recovering, setRecovering] = useState(false)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [replay, setReplay] = useState(false)
+  const [seenBy, setSeenBy] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -61,7 +64,19 @@ export default function App() {
   if (!session) return <Auth />
   if (!profile) return <div className="loading">Carregando…</div>
   if (!profile.onboarded) return <Onboarding profile={profile} onDone={setProfile} />
-  return <Main profile={profile} email={session.user.email ?? ''} setProfile={setProfile} />
+
+  // shown once per person: the account remembers it, and this device too in case the connection fails
+  const key = 'tino-tutorial-' + session.user.id
+  const seen = seenBy === session.user.id || !!session.user.user_metadata?.tutorial_seen || !!localStorage.getItem(key)
+  const finishTutorial = () => {
+    setReplay(false)
+    setSeenBy(session.user.id)
+    if (seen) return
+    localStorage.setItem(key, '1')
+    supabase.auth.updateUser({ data: { tutorial_seen: true } }).catch(() => {})
+  }
+  if (!seen || replay) return <Tutorial onDone={finishTutorial} />
+  return <Main profile={profile} email={session.user.email ?? ''} setProfile={setProfile} onTutorial={() => setReplay(true)} />
 }
 
 /** At the start of a new month, closes last month automatically if it had activity. */
@@ -82,7 +97,7 @@ async function autoCloseLastMonth(): Promise<string | null> {
   return error ? null : prev
 }
 
-function Main({ profile, email, setProfile }: { profile: Profile; email: string; setProfile: (p: Profile) => void }) {
+function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; email: string; setProfile: (p: Profile) => void; onTutorial: () => void }) {
   const [tab, setTab] = useState<Tab>('painel')
   const [ym, setYm] = useState(currentMonth())
   const [filter, setFilter] = useState('')
@@ -175,7 +190,7 @@ function Main({ profile, email, setProfile }: { profile: Profile; email: string;
         {data && tab === 'fechamento' && <Reports ym={ym} data={data} setYm={setYm} />}
         {tab === 'metas' && <Goals />}
         {tab === 'perfil' && (
-          <Settings profile={profile} email={email} onSaved={setProfile}>
+          <Settings profile={profile} email={email} onSaved={setProfile} onTutorial={onTutorial}>
             {data && <Categories categories={data.categories} recurring={data.recurring} reload={reload} />}
           </Settings>
         )}
