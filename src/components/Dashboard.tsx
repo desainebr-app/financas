@@ -2,7 +2,7 @@ import { ReceiptText, Trash2 } from 'lucide-react'
 import { CategoryIcon } from './icons'
 import { useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import type { MonthData } from '../lib/data'
+import { EXTRA_INCOME, type MonthData } from '../lib/data'
 import { addMonths, firstDay, money, monthOf, monthShort, pct, round2 } from '../lib/format'
 import { categoryStats, type CategoryStat } from '../lib/insights'
 import { Donut, MonthBars, Ring } from './charts'
@@ -186,19 +186,29 @@ function IncomeEditor({ ym, data, onClose, onSaved }: { ym: string; data: MonthD
   const [rows, setRows] = useState(
     data.incomes.length ? data.incomes.map((i) => ({ id: i.id as string | undefined, source: i.source, amount: moneyStr(i.amount) })) : [{ id: undefined, source: 'Salário', amount: '' }],
   )
+  const [extra, setExtra] = useState('')
+  const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const base = round2(rows.reduce((s, r) => s + (parseMoney(r.amount) || 0), 0))
+  const more = parseMoney(extra) || 0
 
   async function save(e: FormEvent) {
     e.preventDefault()
+    if (extra && !(parseMoney(extra) >= 0)) return setErr('Confira o valor a mais.')
     const clean = rows.filter((r) => r.source.trim() || r.amount)
     if (clean.some((r) => !(parseMoney(r.amount) >= 0))) return setErr('Confira os valores.')
+    setBusy(true)
     const keep = new Set(clean.map((r) => r.id).filter(Boolean))
     const removed = data.incomes.filter((i) => !keep.has(i.id)).map((i) => i.id)
     if (removed.length) await supabase.from('incomes').delete().in('id', removed)
     for (const r of clean) {
       const row = { month: firstDay(ym), source: r.source.trim() || 'Renda', amount: parseMoney(r.amount) }
       const { error } = r.id ? await supabase.from('incomes').update(row).eq('id', r.id) : await supabase.from('incomes').insert(row)
-      if (error) return setErr(error.message)
+      if (error) { setBusy(false); return setErr(error.message) }
+    }
+    if (more > 0) {
+      const { error } = await supabase.from('incomes').insert({ month: firstDay(ym), source: EXTRA_INCOME, amount: round2(more) })
+      if (error) { setBusy(false); return setErr(error.message) }
     }
     onSaved()
     onClose()
@@ -207,7 +217,18 @@ function IncomeEditor({ ym, data, onClose, onSaved }: { ym: string; data: MonthD
   return (
     <Modal title="Renda do mês" onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        <p className="muted small">Você pode ter mais de uma fonte (salário, freela, mesada). O próximo mês já começa com esses valores.</p>
+        {data.incomes.length > 0 && (
+          <div className="extra-income">
+            <label>
+              Recebeu um valor a mais?
+              <MoneyInput value={extra} onChange={setExtra} required={false} autoFocus />
+            </label>
+            <span className="hint" role="status">
+              {more > 0 ? <>{money(base)} + {money(more)} = <strong>{money(base + more)}</strong></> : 'Escreva só o valor extra. O Tino soma à sua renda deste mês.'}
+            </span>
+          </div>
+        )}
+        <p className="muted small" style={{ margin: 0 }}>{data.incomes.length ? 'Sua renda. ' : ''}O próximo mês já começa com estes valores, menos a renda extra.</p>
         {rows.map((r, i) => (
           <div className="income-row" key={i}>
             <input value={r.source} placeholder="Fonte" onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, source: e.target.value } : x)))} />
@@ -217,7 +238,7 @@ function IncomeEditor({ ym, data, onClose, onSaved }: { ym: string; data: MonthD
         ))}
         <button type="button" className="btn ghost" onClick={() => setRows([...rows, { id: undefined, source: '', amount: '' }])}>+ Outra fonte de renda</button>
         {err && <div className="notice err">{err}</div>}
-        <button className="btn primary">Salvar</button>
+        <button className="btn primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>
       </form>
     </Modal>
   )

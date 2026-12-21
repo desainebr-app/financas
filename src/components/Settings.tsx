@@ -6,7 +6,7 @@ import { firstDay, currentMonth } from '../lib/format'
 import { canInstall, install, isInstalled, isIOS, subscribeInstall } from '../lib/install'
 import { Avatar, ColorPicker, MoneyInput, parseMoney } from './ui'
 
-export function Settings({ profile, email, onSaved, children }: { profile: Profile; email: string; onSaved: (p: Profile) => void; children?: ReactNode }) {
+export function Settings({ profile, email, onSaved, onTutorial, children }: { profile: Profile; email: string; onSaved: (p: Profile) => void; onTutorial: () => void; children?: ReactNode }) {
   const [name, setName] = useState(profile.name ?? '')
   const [color, setColor] = useState(profile.theme_color)
   const [dark, setDark] = useState(profile.dark_mode)
@@ -47,6 +47,10 @@ export function Settings({ profile, email, onSaved, children }: { profile: Profi
         <button className="btn primary">Salvar perfil</button>
       </form>
       {msg && <div className="notice ok" role="status">{msg}</div>}
+      <section className="card row-between">
+        <div className="exp-main"><strong>Como usar o Tino</strong><span className="small muted">O passo a passo de cada parte do app.</span></div>
+        <button className="btn ghost" onClick={onTutorial}>Ver tutorial</button>
+      </section>
       {children}
       <EmailCard email={email} />
       <form className="card stack" onSubmit={changePassword}>
