@@ -36,13 +36,17 @@ async function ensureRecurring(ym: string, recurring: Recurring[], monthExpenses
   return true
 }
 
-/** A month without income starts with the most recent earlier month's income. */
+/** One-off money on top of the usual income: counts in its own month only. */
+export const EXTRA_INCOME = 'Renda extra'
+
+/** A month without income starts with the most recent earlier month's usual income. */
 async function ensureIncome(ym: string, incomes: Income[]) {
   if (incomes.length || ym > addMonths(currentMonth(), 1)) return false
   const { data } = await supabase
     .from('incomes')
     .select('month, source, amount')
     .lt('month', firstDay(ym))
+    .neq('source', EXTRA_INCOME)
     .order('month', { ascending: false })
     .limit(20)
   if (!data?.length) return false
