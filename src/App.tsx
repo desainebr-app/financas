@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, num, type Category, type Expense, type Income, type Profile } from './lib/supabase'
-import { applyTheme } from './lib/theme'
+import { applyTheme, loadTheme, setTheme } from './lib/theme'
 import { useMonthData } from './lib/data'
 import { addMonths, currentMonth, firstDay, lastDay, monthLabel } from './lib/format'
 import { buildReport } from './lib/insights'
@@ -48,12 +48,14 @@ export default function App() {
   useEffect(() => {
     if (!session) {
       setProfile(null)
+      setTheme(null)
       applyTheme('#00b894', window.matchMedia('(prefers-color-scheme: dark)').matches)
       return
     }
     supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => {
       if (data) {
         setProfile(data as Profile)
+        loadTheme(session.user.id, session.user.user_metadata?.theme)
         applyTheme(data.theme_color, data.dark_mode)
       }
     })
