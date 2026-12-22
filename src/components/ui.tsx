@@ -1,7 +1,8 @@
-import type { LucideIcon } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { Sparkles, type LucideIcon } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Profile } from '../lib/supabase'
-import { PRESET_COLORS } from '../lib/theme'
+import { PRESET_COLORS, themeVars } from '../lib/theme'
+import { THEMES } from '../lib/patterns'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -86,4 +87,29 @@ export function Avatar({ profile, size }: { profile: Pick<Profile, 'name' | 'ava
   return profile.avatar
     ? <img className="avatar" src={profile.avatar} alt="" style={style} />
     : <span className="avatar" style={style} aria-hidden>{(profile.name || '?').trim()[0]?.toUpperCase()}</span>
+}
+
+/** Illustrated themes, each tile showing its own pattern, plus a teaser for themes still to come. */
+export function ThemePicker({ value, onChange, dark }: { value: string | null; onChange: (id: string) => void; dark: boolean }) {
+  const [soon, setSoon] = useState(false)
+  return (
+    <div className="stack">
+      <div className="theme-picker">
+        {THEMES.map((t) => {
+          const v = themeVars(t.accent, dark, t.id)
+          return (
+            <button type="button" key={t.id} className={'theme-tile' + (value === t.id ? ' on' : '')} aria-pressed={value === t.id} onClick={() => onChange(t.id)}>
+              <span className="theme-art" style={{ background: `${v['--page']} ${v['--page-pattern']}` }} />
+              <span className="theme-name">{t.name}</span>
+            </button>
+          )
+        })}
+        <button type="button" className="theme-tile more" onClick={() => setSoon(true)}>
+          <span className="theme-art"><Sparkles size={22} strokeWidth={1.6} /></span>
+          <span className="theme-name">Mais temas</span>
+        </button>
+      </div>
+      {soon && <p className="hint" role="status">Novos temas estão a caminho. Fique de olho por aqui!</p>}
+    </div>
+  )
 }

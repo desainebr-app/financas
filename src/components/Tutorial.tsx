@@ -22,7 +22,7 @@ export function Tutorial({ onDone }: { onDone: () => void }) {
   // long enough to read the sentence and follow the finger
   useEffect(() => {
     if (!playing || ended) return
-    const id = setTimeout(() => setStep(step + 1), 2300 + page.steps[step].text.length * 38)
+    const id = setTimeout(() => setStep(step + 1), Math.max(page.steps[step].tap ? 2700 : 2200, 1300 + page.steps[step].text.length * 45))
     return () => clearTimeout(id)
   }, [playing, ended, i, step])
 

@@ -1,23 +1,27 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { APK_URL, isNative, publishedVersion, siteUrl } from '../lib/native'
 import { supabase, type Profile } from '../lib/supabase'
-import { applyTheme } from '../lib/theme'
+import { applyTheme, getTheme, saveTheme, setTheme } from '../lib/theme'
 import { firstDay, currentMonth } from '../lib/format'
 import { canInstall, install, isInstalled, isIOS, subscribeInstall } from '../lib/install'
-import { Avatar, ColorPicker, MoneyInput, parseMoney } from './ui'
+import { Avatar, ColorPicker, MoneyInput, parseMoney, ThemePicker } from './ui'
 
 export function Settings({ profile, email, onSaved, onTutorial, children }: { profile: Profile; email: string; onSaved: (p: Profile) => void; onTutorial: () => void; children?: ReactNode }) {
   const [name, setName] = useState(profile.name ?? '')
   const [color, setColor] = useState(profile.theme_color)
   const [dark, setDark] = useState(profile.dark_mode)
+  const [theme, setThemeId] = useState(getTheme())
   const [msg, setMsg] = useState<string | null>(null)
   const [pw, setPw] = useState('')
 
-  const preview = (c: string, d: boolean) => applyTheme(c, d)
+  const preview = (c: string, d: boolean, t: string | null = theme) => { setTheme(t); applyTheme(c, d) }
+  const pickColor = (c: string) => { setColor(c); setThemeId(null); preview(c, dark, null) }
+  const pickTheme = (t: string) => { setThemeId(t); preview(color, dark, t) }
 
   async function save(e: FormEvent) {
     e.preventDefault()
     const { data, error } = await supabase.from('profiles').update({ name, theme_color: color, dark_mode: dark }).eq('id', profile.id).select().single()
+    if (!error) saveTheme(profile.id, theme)
     setMsg(error ? error.message : 'Perfil salvo.')
     if (data) onSaved(data as Profile)
   }
@@ -37,8 +41,12 @@ export function Settings({ profile, email, onSaved, onTutorial, children }: { pr
         <label>Nome<input value={name} onChange={(e) => setName(e.target.value)} /></label>
                 <fieldset>
           <legend>Cor do meu app</legend>
-          <ColorPicker value={color} onChange={(c) => { setColor(c); preview(c, dark) }} />
+          <ColorPicker value={theme ? '' : color} onChange={pickColor} />
           <span className="hint">Use o "+" para escolher qualquer cor.</span>
+        </fieldset>
+        <fieldset>
+          <legend>Temas</legend>
+          <ThemePicker value={theme} onChange={pickTheme} dark={dark} />
         </fieldset>
         <label className="check">
           <input type="checkbox" checked={dark} onChange={(e) => { setDark(e.target.checked); preview(color, e.target.checked) }} />
@@ -242,13 +250,16 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: 
   const [name, setName] = useState(profile.name ?? '')
   const [income, setIncome] = useState('')
   const [color, setColor] = useState(profile.theme_color)
+  const [theme, setThemeId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const show = (c: string, t: string | null) => { setTheme(t); applyTheme(c, profile.dark_mode) }
 
   async function finish() {
     setBusy(true)
     const v = parseMoney(income)
     if (v > 0) await supabase.from('incomes').insert({ month: firstDay(currentMonth()), source: 'Salário', amount: v })
     const { data } = await supabase.from('profiles').update({ name, theme_color: color, onboarded: true }).eq('id', profile.id).select().single()
+    saveTheme(profile.id, theme)
     onDone(data as Profile)
   }
 
@@ -278,10 +289,10 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: 
         )}
         {step === 2 && (
           <>
-            <h1>Escolha a cor do seu sistema</h1>
-            <p className="muted">Dá para trocar quando quiser em Perfil.</p>
-            <ColorPicker value={color} onChange={(c) => { setColor(c); applyTheme(c, profile.dark_mode) }} />
-            <div className="preview-chip" style={{ background: color }}>Prévia</div>
+            <h1>Escolha a cara do seu app</h1>
+            <p className="muted">Uma cor ou um tema. Dá para trocar quando quiser em Perfil.</p>
+            <ColorPicker value={theme ? '' : color} onChange={(c) => { setColor(c); setThemeId(null); show(c, null) }} />
+            <ThemePicker value={theme} onChange={(t) => { setThemeId(t); show(color, t) }} dark={profile.dark_mode} />
           </>
         )}
         <div className="row-between">

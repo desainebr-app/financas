@@ -5,6 +5,7 @@ import { PRESET_COLORS, themeVars } from '../lib/theme'
 import { Ring } from './charts'
 import { CategoryIcon } from './icons'
 import { Logo } from './ui'
+import { THEMES } from '../lib/patterns'
 
 /**
  * The tutorial's pages. Each step shows a small copy of a real screen (sample data only, nothing is saved) and
@@ -134,9 +135,10 @@ function ProfileDemo({ s }: { s: number }) {
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toLowerCase()
   const i = accent === PRESET_COLORS[0] ? 1 : 0
   const pick = PRESET_COLORS[i]
-  const changed = s >= 3
-  const dark = s >= 4
-  const own = changed ? (themeVars(pick, dark) as CSSProperties) : undefined
+  const themed = s === 6
+  const changed = s >= 3 && !themed
+  const dark = s === 4 || s === 5
+  const own = themed ? (themeVars(pick, false, 'ursinhos') as CSSProperties) : changed ? (themeVars(pick, dark, null) as CSSProperties) : undefined
   if (s === 0) return <Screen tab="Painel"><Month /><Kpis income={1600} spent={1082} /></Screen>
   return (
     <Screen tab="Perfil" y={s >= 2 ? 92 : 0} style={own} dark={dark}>
@@ -147,9 +149,12 @@ function ProfileDemo({ s }: { s: number }) {
         <div className="tu-field"><span>Cor do meu app</span>
           <div className="tu-colors">{PRESET_COLORS.map((c, k) => <i key={c} data-t={k === i ? 'cor' : undefined} style={{ background: c }} className={(changed ? k === i : c === accent) ? 'on' : ''} />)}<i className="mais">+</i></div>
         </div>
+        <div className="tu-field"><span>Temas</span>
+          <div className="tu-themes">{THEMES.slice(0, 4).map((t) => { const v = themeVars(t.accent, false, t.id); return <i key={t.id} data-t={t.id === 'ursinhos' ? 'tema' : undefined} className={themed && t.id === 'ursinhos' ? 'on' : ''} style={{ background: `${v['--page']} ${v['--page-pattern']}` }} /> })}</div>
+        </div>
         <Tick on={dark} t="escuro">Modo escuro</Tick>
         <Btn t="salvar">Salvar perfil</Btn>
-        {s >= 5 && <div className="notice ok tu-pop">Perfil salvo.</div>}
+        {s === 5 && <div className="notice ok tu-pop">Perfil salvo.</div>}
       </div>
     </Screen>
   )
@@ -317,7 +322,7 @@ function CategoriesDemo({ s }: { s: number }) {
 
 const HABITS = [['Anote na hora', 'Falar leva poucos segundos'], ['Olhe o Painel toda semana', 'Veja quanto ainda resta'], ['Guarde assim que receber', 'Coloque o valor em Metas'], ['Leia o Fechamento', 'Ajuste os limites do mês seguinte']]
 
-export const PAGES: Page[] = [
+const OLD: Page[] = [
   {
     title: 'Conheça o Tino',
     why: 'Quando você vê para onde o dinheiro vai, fica mais fácil decidir onde cortar.',
@@ -341,6 +346,7 @@ export const PAGES: Page[] = [
       { text: 'A cor muda na hora. Marque Modo escuro se preferir.', tap: 'escuro' },
       { text: 'Gostou? Toque em Salvar perfil.', tap: 'salvar' },
       { text: 'Pronto. Dá para mudar quando quiser.' },
+      { text: 'Ou escolha um tema ilustrado.', tap: 'tema' },
     ],
     view: (s) => <ProfileDemo s={s} />,
   },
@@ -505,4 +511,52 @@ export const PAGES: Page[] = [
       </div>
     ),
   },
+]
+
+/** Builds a page from steps of the longer demos: [demo, its step, new text]. */
+function lesson(title: string, why: string, picks: [number, number, string][]): Page {
+  return {
+    title, why,
+    steps: picks.map(([p, i, text]) => ({ text, tap: OLD[p].steps[i]?.tap })),
+    view: (s) => { const [p, i] = picks[s]; return OLD[p].view(i) },
+  }
+}
+
+// positions of the long demos in OLD
+const PERFIL = 1, GASTO = 4, VOZ = 5, LISTA = 7, PLANO = 8, AVISO = 9, FECHA = 10, METAS = 11, CATS_ = 12, DICAS = 13
+
+export const PAGES: Page[] = [
+  lesson('Seu perfil', 'Um app do seu jeito dá vontade de abrir todo dia.', [
+    [PERFIL, 0, 'Toque no símbolo do Tino.'],
+    [PERFIL, 2, 'Escolha uma cor...'],
+    [PERFIL, 6, '...ou um tema ilustrado.'],
+    [PERFIL, 4, 'Salve. Muda na hora.'],
+    [CATS_, 1, 'Aqui você cria categorias.'],
+    [CATS_, 3, 'Dê um limite e receba avisos.'],
+  ]),
+  lesson('Gastos', 'Anote até o cafezinho: os gastos pequenos são os que somem.', [
+    [GASTO, 0, 'Toque em + Gasto.'],
+    [GASTO, 1, 'Valor e categoria.'],
+    [GASTO, 5, 'Salve. Pronto!'],
+    [VOZ, 0, 'Com pressa? Fale o gasto.'],
+    [VOZ, 4, 'Ou envie o print da fatura.'],
+    [LISTA, 0, 'Em Gastos fica tudo do mês.'],
+    [LISTA, 3, 'O lápis corrige um gasto.'],
+  ]),
+  lesson('Plano e limites', 'Com um limite por categoria, você guarda antes de gastar.', [
+    [PLANO, 0, 'O Plano sugere quanto gastar.'],
+    [PLANO, 2, 'Use a sugestão como limite.'],
+    [AVISO, 1, 'Perto do limite, o Tino avisa.'],
+  ]),
+  lesson('Fechamento', 'Comparar os meses mostra onde economizar.', [
+    [FECHA, 0, 'O resumo do seu mês.'],
+    [FECHA, 2, 'Veja onde mais gastou.'],
+    [FECHA, 4, 'No fim do mês, feche.'],
+  ]),
+  lesson('Metas', 'Guardar com um objetivo é mais fácil.', [
+    [METAS, 0, 'Junte dinheiro para algo.'],
+    [METAS, 2, 'Nome, valor e prazo.'],
+    [METAS, 3, 'Guardou? Anote aqui.'],
+  ]),
+  { ...OLD[DICAS], title: 'Dicas para render mais', why: 'Comece pequeno. O hábito vale mais que a perfeição.' },
 ]
