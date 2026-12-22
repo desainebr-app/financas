@@ -1,4 +1,20 @@
 import { setBars } from './native'
+import { logoTexture, themeById } from './patterns'
+
+let activeTheme: string | null = null
+/** The illustrated theme in use, or null for a plain colour with the Tino texture. */
+export const getTheme = () => activeTheme
+export const setTheme = (id: string | null) => { activeTheme = themeById(id)?.id ?? null }
+/** Loads the person's theme: their account remembers it, this device too. */
+export function loadTheme(uid: string, fromAccount: unknown) {
+  const local = localStorage.getItem('tino-theme-' + uid)
+  setTheme(typeof fromAccount === 'string' ? fromAccount : fromAccount === null ? null : local)
+}
+export function saveTheme(uid: string, id: string | null) {
+  setTheme(id)
+  localStorage.setItem('tino-theme-' + uid, id ?? '')
+  import('./supabase').then(({ supabase }) => supabase.auth.updateUser({ data: { theme: id } })).catch(() => {})
+}
 
 function hexToRgb(hex: string) {
   const h = hex.replace('#', '')
@@ -24,7 +40,9 @@ function contrast(a: string, b: string) {
  * black and white for legibility, and the accent used as text is
  * darkened/lightened until it reaches 4.5:1 on the surface.
  */
-export function themeVars(color: string, dark: boolean): Record<string, string> {
+export function themeVars(color: string, dark: boolean, themeId: string | null = activeTheme): Record<string, string> {
+  const t = themeById(themeId)
+  if (t) color = t.accent
   const surface = dark ? '#17181c' : '#ffffff'
   const towards = dark ? '#ffffff' : '#000000'
   let textAccent = color
@@ -37,17 +55,28 @@ export function themeVars(color: string, dark: boolean): Record<string, string> 
   for (let i = 0; i < 10 && contrast(check, '#ffffff') < 2.2; i++) check = mix(color, '#000000', (i + 1) * 0.1)
 
   // the page itself takes the chosen colour (deepened in dark mode); cards stay neutral
-  const page = dark ? mix(color, '#0f1013', 0.65) : color
   const on = (c: string) => (contrast(c, '#ffffff') >= contrast(c, '#111111') ? '#ffffff' : '#111111')
-  return { '--accent': color, '--on-accent': on(color), '--accent-text': textAccent, '--logo-check': check, '--page': page, '--on-page': on(page) }
+  let page: string, onPage: string, pattern: string
+  if (t) {
+    // illustrated theme: in dark mode the drawing sinks into a deep version of its own colour
+    page = dark ? (t.on === '#ffffff' ? mix(t.bg, '#0f1013', 0.72) : mix(t.accent, '#0f1013', 0.8)) : t.bg
+    onPage = dark ? '#ffffff' : t.on
+    const colors = dark ? Object.fromEntries(Object.entries(t.colors).map(([k, v]) => [k, mix(v, page, 0.6)])) : t.colors
+    pattern = t.tile(colors)
+  } else {
+    page = dark ? mix(color, '#0f1013', 0.65) : color
+    onPage = on(page)
+    pattern = logoTexture(page, onPage, dark ? 0.14 : onPage === '#ffffff' ? 0.28 : 0.16)
+  }
+  return { '--accent': color, '--on-accent': on(color), '--accent-text': textAccent, '--logo-check': check, '--page': page, '--on-page': onPage, '--page-pattern': pattern, '--page-halo': t ? `0 0 3px ${page}, 0 0 8px ${page}, 0 0 16px ${page}` : 'none' }
 }
 
 /** Applies the user's chosen colour to the whole app. */
-export function applyTheme(color: string, dark: boolean) {
+export function applyTheme(color: string, dark: boolean, themeId: string | null = activeTheme) {
   const root = document.documentElement
   setBars(dark)
   root.dataset.theme = dark ? 'dark' : 'light'
-  const vars = themeVars(color, dark)
+  const vars = themeVars(color, dark, themeId)
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--page'])
 }
