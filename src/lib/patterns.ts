@@ -39,8 +39,8 @@ function iconLattice(draw: (x: number, y: number) => string, k = 17) {
 
 const ANGLE = -Math.atan(1 / 4) * 180 / Math.PI
 
-export function logoTexture(_page: string, ink: string, alpha: number) {
-  return iconLattice((x, y) => `<g transform='translate(${x} ${y}) rotate(${ANGLE})' fill='none' stroke='${ink}' stroke-opacity='${alpha}' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'>
+export function logoTexture(ink: string) {
+  return iconLattice((x, y) => `<g transform='translate(${x} ${y}) rotate(${ANGLE})' fill='none' stroke='${ink}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'>
     <rect x='-25' y='-25' width='50' height='50' rx='13'/><circle r='13'/><path d='M-5.5 0.5l3.6 3.6 7-7.6'/></g>`)
 }
 

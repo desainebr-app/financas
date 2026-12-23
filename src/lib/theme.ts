@@ -66,7 +66,7 @@ export function themeVars(color: string, dark: boolean, themeId: string | null =
   } else {
     page = dark ? mix(color, '#0f1013', 0.65) : color
     onPage = on(page)
-    pattern = logoTexture(page, onPage, dark ? 0.14 : onPage === '#ffffff' ? 0.28 : 0.16)
+    pattern = logoTexture(oneToneUp(page))
   }
   return { '--accent': color, '--on-accent': on(color), '--accent-text': textAccent, '--logo-check': check, '--page': page, '--on-page': onPage, '--page-pattern': pattern, '--page-halo': t ? `0 0 3px ${page}, 0 0 8px ${page}, 0 0 16px ${page}` : 'none' }
 }
@@ -85,6 +85,19 @@ function mix(a: string, b: string, t: number) {
   const ra = hexToRgb(a)
   const rb = hexToRgb(b)
   return '#' + ra.map((v, i) => Math.round(v + (rb[i] - v) * t).toString(16).padStart(2, '0')).join('')
+}
+
+/** The same hue one step stronger: a little deeper, or a little lighter when the colour is already very dark. */
+function oneToneUp(hex: string) {
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255)
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+  const l = (max + min) / 2
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+  const h = d === 0 ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  const l2 = l < 0.3 ? l + 0.09 : l - 0.08
+  const a = s * Math.min(l2, 1 - l2)
+  const ch = (n: number) => { const k = (n + h * 2) % 12; return Math.round((l2 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0') }
+  return '#' + ch(0) + ch(8) + ch(4)
 }
 
 /** Colours of a category icon: soft tile with a stronger line, or solid tile with a white line when the colour is near black. */
