@@ -2,18 +2,25 @@ import { setBars } from './native'
 import { logoTexture, themeById } from './patterns'
 
 let activeTheme: string | null = null
-/** The illustrated theme in use, or null for a plain colour with the Tino texture. */
+let activeTexture = true
+/** The illustrated theme in use, or null for a plain colour. */
 export const getTheme = () => activeTheme
 export const setTheme = (id: string | null) => { activeTheme = themeById(id)?.id ?? null }
+/** The Tino texture over a plain colour. Each person turns it on; the login page, which belongs to nobody, always has it. */
+export const getTexture = () => activeTexture
+export const setTexture = (on: boolean) => { activeTexture = on }
 /** Loads the person's theme: their account remembers it, this device too. */
-export function loadTheme(uid: string, fromAccount: unknown) {
+export function loadTheme(uid: string, fromAccount: unknown, texture?: unknown) {
+  setTexture(typeof texture === 'boolean' ? texture : localStorage.getItem('tino-texture-' + uid) === '1')
   const local = localStorage.getItem('tino-theme-' + uid)
   setTheme(typeof fromAccount === 'string' ? fromAccount : fromAccount === null ? null : local)
 }
-export function saveTheme(uid: string, id: string | null) {
+export function saveTheme(uid: string, id: string | null, texture: boolean) {
   setTheme(id)
+  setTexture(texture)
+  localStorage.setItem('tino-texture-' + uid, texture ? '1' : '0')
   localStorage.setItem('tino-theme-' + uid, id ?? '')
-  import('./supabase').then(({ supabase }) => supabase.auth.updateUser({ data: { theme: id } })).catch(() => {})
+  import('./supabase').then(({ supabase }) => supabase.auth.updateUser({ data: { theme: id, texture } })).catch(() => {})
 }
 
 function hexToRgb(hex: string) {
@@ -40,7 +47,7 @@ function contrast(a: string, b: string) {
  * black and white for legibility, and the accent used as text is
  * darkened/lightened until it reaches 4.5:1 on the surface.
  */
-export function themeVars(color: string, dark: boolean, themeId: string | null = activeTheme): Record<string, string> {
+export function themeVars(color: string, dark: boolean, themeId: string | null = activeTheme, texture = activeTexture): Record<string, string> {
   const t = themeById(themeId)
   if (t) color = t.accent
   const surface = dark ? '#17181c' : '#ffffff'
@@ -66,7 +73,7 @@ export function themeVars(color: string, dark: boolean, themeId: string | null =
   } else {
     page = dark ? mix(color, '#0f1013', 0.65) : color
     onPage = on(page)
-    pattern = logoTexture(oneToneUp(page))
+    pattern = texture ? logoTexture(oneToneUp(page)) : 'none'
   }
   return { '--accent': color, '--on-accent': on(color), '--accent-text': textAccent, '--logo-check': check, '--page': page, '--on-page': onPage, '--page-pattern': pattern, '--page-halo': t ? `0 0 3px ${page}, 0 0 8px ${page}, 0 0 16px ${page}` : 'none' }
 }
@@ -110,4 +117,4 @@ export function iconTones(color: string) {
   return { tile: `color-mix(in srgb, ${color} 18%, transparent)`, light, dark }
 }
 
-export const PRESET_COLORS = ['#6d5dfc', '#257de0', '#00b894', '#008a17', '#f2a600', '#f47230', '#ec4647', '#e24d8b', '#111827']
+export const PRESET_COLORS = ['#257de0', '#00b894', '#f2a600', '#f47230', '#e24d8b', '#111827']
