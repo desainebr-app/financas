@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Profile } from '../lib/supabase'
 import { PRESET_COLORS, themeVars } from '../lib/theme'
 import { THEMES } from '../lib/patterns'
+import { HAT, isChristmas } from '../lib/season'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -74,10 +75,12 @@ export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title
 
 export function Logo({ size = 26 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 112 112" aria-hidden>
+    // an even shadow on all four sides, so the icon never melts into a page of its own colour
+    <svg className="logo" width={size} height={size} viewBox="0 0 112 112" aria-hidden style={{ filter: `drop-shadow(0 0 ${size * 0.055}px rgb(0 0 0 / 0.32))` }}>
       <rect width="112" height="112" rx="26" fill="var(--accent)" />
       <circle cx="56" cy="56" r="34" fill="#fff" />
       <path d="M41 57l11 11 20-23" fill="none" stroke="var(--logo-check)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      {isChristmas() && <g className="hat" dangerouslySetInnerHTML={{ __html: HAT }} />}
     </svg>
   )
 }
