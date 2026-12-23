@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
-import { APK_URL, isNative, publishedVersion, siteUrl } from '../lib/native'
+import { isNative, siteUrl } from '../lib/native'
 import { supabase, type Profile } from '../lib/supabase'
 import { applyTheme, getTexture, getTheme, PRESET_COLORS, saveTheme, setTexture, setTheme } from '../lib/theme'
 import { firstDay, currentMonth } from '../lib/format'
@@ -222,25 +222,15 @@ function Privacy() {
 
 function InstallCard() {
   const ready = useSyncExternalStore(subscribeInstall, canInstall)
-  const [apk, setApk] = useState<string | null>(null)
-  useEffect(() => {
-    if (!isNative && !isIOS()) publishedVersion().then((v) => setApk(v?.version ?? null))
-  }, [])
   if (isNative || isInstalled()) return null
-  if (apk)
-    return (
-      <section className="card stack">
-        <h2 className="section-title" style={{ margin: 0 }}>App para Android</h2>
-        <a className="btn primary" href={APK_URL} download>Baixar o Tino {apk}</a>
-        <span className="hint">Depois de baixar, abra o arquivo e permita a instalação quando o celular pedir.</span>
-        {ready && <button className="link small" onClick={install}>Prefiro instalar pelo navegador</button>}
-      </section>
-    )
   return (
     <section className="card stack">
       <h2 className="section-title" style={{ margin: 0 }}>Instalar o Tino</h2>
       {ready ? (
-        <button className="btn primary" onClick={install}>Instalar aplicativo</button>
+        <>
+          <button className="btn primary" onClick={install}>Instalar aplicativo</button>
+          <span className="hint">O Tino fica na tela inicial do celular e se atualiza sozinho.</span>
+        </>
       ) : isIOS() ? (
         <p className="muted" style={{ margin: 0 }}>No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>
       ) : (
