@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Profile } from '../lib/supabase'
 import { PRESET_COLORS, themeVars } from '../lib/theme'
 import { THEMES } from '../lib/patterns'
-import { HAT, isChristmas } from '../lib/season'
+import { HAT, isChristmas, isNewYear, newYearGlasses, SILVER, SILVER_CHECK } from '../lib/season'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -74,13 +74,19 @@ export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title
 }
 
 export function Logo({ size = 26 }: { size?: number }) {
+  const party = isNewYear()
+  const extras = party ? newYearGlasses() : isChristmas() ? HAT : ''
   return (
     // an even shadow on all four sides, so the icon never melts into a page of its own colour
     <svg className="logo" width={size} height={size} viewBox="0 0 112 112" aria-hidden style={{ filter: `drop-shadow(0 0 ${size * 0.055}px rgb(0 0 0 / 0.32))` }}>
-      <rect width="112" height="112" rx="26" fill="var(--accent)" />
-      <circle cx="56" cy="56" r="34" fill="#fff" />
-      <path d="M41 57l11 11 20-23" fill="none" stroke="var(--logo-check)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-      {isChristmas() && <g className="hat" dangerouslySetInnerHTML={{ __html: HAT }} />}
+      {party && <g dangerouslySetInnerHTML={{ __html: SILVER }} />}
+      <rect width="112" height="112" rx="26" fill={party ? 'url(#tino-silver)' : 'var(--accent)'} />
+      {/* the coin slides down a little to leave room for the glasses */}
+      <g transform={party ? 'translate(0 14)' : undefined}>
+        <circle cx="56" cy="56" r="34" fill="#fff" />
+        <path d={party ? 'M41 64l11 11 20-23' : 'M41 57l11 11 20-23'} fill="none" stroke={party ? SILVER_CHECK : 'var(--logo-check)'} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      {extras && <g className="season" dangerouslySetInnerHTML={{ __html: extras }} />}
     </svg>
   )
 }
@@ -93,6 +99,16 @@ export function Avatar({ profile, size }: { profile: Pick<Profile, 'name' | 'ava
 }
 
 /** Illustrated themes, each tile showing its own pattern, plus a teaser for themes still to come. */
+/** Only for plain colours: an illustrated theme already brings its own drawing. */
+export function TextureOption({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="check">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      Colocar textura
+    </label>
+  )
+}
+
 export function ThemePicker({ value, onChange, dark }: { value: string | null; onChange: (id: string) => void; dark: boolean }) {
   const [soon, setSoon] = useState(false)
   return (
