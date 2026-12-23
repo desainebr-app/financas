@@ -2,6 +2,10 @@ name: Publicar no GitHub Pages
 on:
   push:
     branches: [main]
+  # the installed icon changes with the season: 00:05 in Brazil on 1 and 27 December, 1 and 4 January
+  schedule:
+    - cron: '5 3 1,27 12 *'
+    - cron: '5 3 1,4 1 *'
   workflow_dispatch:
 permissions:
   contents: read
