@@ -1,4 +1,4 @@
-import { Banknote, Lightbulb } from 'lucide-react'
+import { Banknote } from 'lucide-react'
 import { CategoryIcon } from './icons'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -68,18 +68,6 @@ export function PlanView({ ym, plan, reload }: { ym: string; plan: Plan; reload:
               </li>
             )
           })}
-        </ul>
-      </section>
-
-      <section className="card">
-        <h2 className="section-title">Ideias para guardar dinheiro</h2>
-        <ul className="tips">
-          {plan.ideas.map((t, k) => (
-            <li key={k} className="tip">
-              <Lightbulb className="tip-icon" size={20} strokeWidth={1.5} aria-hidden />
-              <p style={{ margin: 0, color: 'var(--text)' }}>{t}</p>
-            </li>
-          ))}
         </ul>
       </section>
     </div>

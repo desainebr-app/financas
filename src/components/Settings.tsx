@@ -209,9 +209,11 @@ function Privacy() {
         <p>No Supabase, serviço de banco de dados, em servidores em São Paulo. Quem administra o Tino tem acesso técnico ao banco para manter o serviço funcionando.</p>
         <h3>Voz e arquivos</h3>
         <p>O Tino não grava sua voz. Para virar texto, a fala pode ser processada pelo serviço do seu navegador ou celular, como Google ou Apple. Fotos, prints e PDFs de gastos são lidos no seu aparelho e não são guardados: ficam só os gastos que você salvar.</p>
+        <h3>Assistente Tino</h3>
+        <p>As respostas são calculadas no seu aparelho com os números que você registrou. A conversa não é guardada: some quando você fecha o app.</p>
         <h3>Seus direitos</h3>
         <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode ver, corrigir, exportar e pedir a exclusão dos seus dados. Você corrige e apaga gastos no próprio app e exporta em Fechamento. Para excluir a conta, fale com quem administra o Tino.</p>
-        <p className="hint">Atualizado em 18 de dezembro de 2026.</p>
+        <p className="hint">Atualizado em 23 de dezembro de 2026.</p>
       </details>
       <p className="hint">© 2026 Tino. Todos os direitos reservados.</p>
     </section>

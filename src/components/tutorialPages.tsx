@@ -262,9 +262,6 @@ function ReportDemo({ s }: { s: number }) {
           <div className="tu-card tu-col"><strong className="tu-h">Regra 50/30/20</strong>
             {([['Necessidades', 0.59, 0.5], ['Desejos', 0.08, 0.3], ['Poupança', 0.33, 0.2]] as const).map(([n, v, i]) => <div key={n}><div className="row-between small"><span>{n}</span><span><b>{pct(v)}</b> <small>/ {n === 'Poupança' ? 'mín.' : 'até'} {pct(i)}</small></span></div><div className="meter"><div style={{ width: pct(v), background: n === 'Necessidades' ? 'var(--warning)' : undefined }} /></div></div>)}
           </div>
-          <div className="tu-card tu-col"><strong className="tu-h">Ideias para o próximo mês</strong>
-            <div className="tu-row"><Lightbulb size={20} strokeWidth={1.5} /><span className="small">Reduza um pouco as saídas e guarde a diferença.</span></div>
-          </div>
         </>
       )}
     </Screen>

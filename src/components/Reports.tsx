@@ -129,7 +129,7 @@ function ReportView({ r }: { r: ReportData }) {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card print-only">
         <h2 className="section-title">Ideias para o próximo mês</h2>
         <ul className="tips">
           {r.tips.map((t, i) => (
