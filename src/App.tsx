@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { ChevronRight } from 'lucide-react'
 import { supabase, num, type Category, type Expense, type Income, type Profile } from './lib/supabase'
 import { applyTheme, loadTheme, setTexture, setTheme } from './lib/theme'
 import { useMonthData } from './lib/data'
@@ -15,18 +16,21 @@ import { Categories } from './components/Categories'
 import { Goals } from './components/Goals'
 import { Reports } from './components/Reports'
 import { PlanView } from './components/PlanView'
+import { Assistant } from './components/Assistant'
 import { Tutorial } from './components/Tutorial'
 import { AlertDialog, useAcks } from './components/Alerts'
 import { isNative, newerVersion, onBack, APK_URL } from './lib/native'
 import { buildAlerts, buildPlan } from './lib/plan'
+import type { Msg } from './lib/tino'
 
-type Tab = 'painel' | 'gastos' | 'plano' | 'metas' | 'fechamento' | 'perfil'
+type Tab = 'painel' | 'gastos' | 'plano' | 'metas' | 'fechamento' | 'assistente' | 'perfil'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'painel', label: 'Painel' },
   { id: 'gastos', label: 'Gastos' },
   { id: 'plano', label: 'Plano' },
   { id: 'fechamento', label: 'Fechamento' },
   { id: 'metas', label: 'Metas' },
+  { id: 'assistente', label: 'Assistente Tino' },
 ]
 
 export default function App() {
@@ -105,6 +109,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
   const [ym, setYm] = useState(currentMonth())
   const [filter, setFilter] = useState('')
   const [adding, setAdding] = useState(false)
+  const [msgs, setMsgs] = useState<Msg[]>([])
   const [closedNotice, setClosedNotice] = useState<string | null>(null)
   const { data, error, reload } = useMonthData(ym)
   const { acks, ack } = useAcks(ym)
@@ -118,6 +123,13 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
     () => (plan && data && acks && ym === currentMonth() ? buildAlerts(ym, plan, data.expenses).filter((a) => !acks.has(`${a.categoryId}:${a.level}`)) : []),
     [plan, data, acks, ym],
   )
+  // the assistant always talks about the month that is running
+  const go = (t: Tab) => { if (t === 'assistente') setYm(currentMonth()); setTab(t); window.scrollTo({ top: 0 }) }
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const n = nav.current, on = n?.querySelector<HTMLElement>('.tab.on')
+    if (n && on) n.scrollTo({ left: on.offsetLeft - n.offsetLeft - (n.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' })
+  }, [tab])
   const openCategory = (id: string) => { setFilter(id); setTab('gastos') }
 
   useEffect(() => {
@@ -142,9 +154,9 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
     <div className="app">
       <header className="topbar">
         <button className={'brand brand-btn' + (tab === 'perfil' ? ' on' : '')} onClick={() => setTab('perfil')} aria-label="Tino: abrir meu perfil"><Logo size={32} />Tino</button>
-        <nav className="tabs" aria-label="Seções">
+        <nav className="tabs" aria-label="Seções" ref={nav}>
           {TABS.map((t) => (
-            <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => go(t.id)}>
               {t.label}
             </button>
           ))}
@@ -165,7 +177,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         )}
         {closedNotice && (
           <div className="notice ok row-between no-print">
-            <span>O relatório de {monthLabel(closedNotice)} está pronto, com ideias para este mês.</span>
+            <span>O relatório de {monthLabel(closedNotice)} está pronto. As ideias para este mês estão no Assistente Tino.</span>
             <span>
               <button className="link" onClick={() => { setYm(closedNotice); setTab('fechamento'); setClosedNotice(null) }}>Ver relatório</button>
               <button className="icon-btn" aria-label="Fechar aviso" onClick={() => setClosedNotice(null)}>✕</button>
@@ -183,8 +195,15 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         )}
 
         {error && <div className="notice err">Erro ao carregar: {error}</div>}
-        {!data && showsMonth && <div className="loading">Carregando…</div>}
+        {!data && (showsMonth || tab === 'assistente') && <div className="loading">Carregando…</div>}
 
+        {data && tab === 'painel' && (
+          <button className="card ask-tino no-print" onClick={() => go('assistente')}>
+            <Logo size={36} />
+            <span><strong>Pergunte ao Tino</strong><span className="small muted">Dúvidas, planos e ideias para guardar mais</span></span>
+            <ChevronRight size={20} strokeWidth={1.75} aria-hidden />
+          </button>
+        )}
         {data && tab === 'painel' && (
           <Dashboard ym={ym} data={data} reload={reload} blinking={new Set(pending.map((a) => a.categoryId))} onAddExpense={() => setAdding(true)} onOpenCategory={openCategory} />
         )}
@@ -192,6 +211,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         {plan && tab === 'plano' && <PlanView ym={ym} plan={plan} reload={reload} />}
         {data && tab === 'fechamento' && <Reports ym={ym} data={data} setYm={setYm} />}
         {tab === 'metas' && <Goals />}
+        {data && tab === 'assistente' && ym === currentMonth() && <Assistant data={data} msgs={msgs} setMsgs={setMsgs} onGo={go} />}
         {tab === 'perfil' && (
           <Settings profile={profile} email={email} onSaved={setProfile} onTutorial={onTutorial}>
             {data && <Categories categories={data.categories} recurring={data.recurring} reload={reload} />}
@@ -199,7 +219,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         )}
       </main>
 
-      {data && (
+      {data && tab !== 'assistente' && (
         <button className="fab no-print" onClick={() => setAdding(true)} aria-label="Registrar gasto">
           + <span className="fab-label">Gasto</span>
         </button>
