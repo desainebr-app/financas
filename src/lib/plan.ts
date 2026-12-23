@@ -86,7 +86,7 @@ export function buildPlan(ym: string, income: number, categories: Category[], hi
 
   const ideas: string[] = [
     `Assim que receber, transfira ${money(Math.max(saving, income * 0.1))} para outra conta ou para uma meta. O que fica na conta corrente costuma ser gasto.`,
-    'Regra das 24 horas: viu algo que não é necessidade? Espere um dia antes de comprar. Metade das vontades passa.',
+    'Regra das 24 horas: viu algo que não é necessidade? Espere um dia antes de comprar. Muita vontade passa.',
     'Para categorias semanais (mercado, lazer), separe o valor da semana e pare quando ele acabar.',
   ]
   const subs = categories.find((c) => /cart[ãa]o|assinatura/i.test(c.name))
