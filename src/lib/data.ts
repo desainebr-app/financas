@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, num, type Category, type Expense, type Income, type Recurring } from './supabase'
-import { addMonths, currentMonth, daysIn, firstDay, lastDay, monthOf } from './format'
+import { addMonths, currentMonth, daysIn, firstDay, lastDay, monthOf, monthRange, type Period } from './format'
 
 export type MonthData = {
   categories: Category[]
@@ -102,4 +102,44 @@ export function useMonthData(ym: string) {
   }, [load])
 
   return { data, error, reload: () => load(false) }
+}
+
+/** The server sends at most 1000 rows at a time, so long periods come in pages. */
+async function expensesBetween(from: string, to: string): Promise<Expense[]> {
+  const PAGE = 1000
+  const all: Expense[] = []
+  for (;;) {
+    const { data, error } = await supabase
+      .from('expenses')
+      .select('*')
+      .gte('spent_on', firstDay(from))
+      .lte('spent_on', lastDay(to))
+      .order('spent_on', { ascending: false })
+      .order('id')
+      .range(all.length, all.length + PAGE - 1)
+    if (error) throw error
+    all.push(...num(data as Expense[], ['amount']))
+    if (data.length < PAGE) return all
+  }
+}
+
+/** Expenses of several months. Reads again whenever the month's own data changes, so edits show up at once. */
+export function usePeriodExpenses(period: Period | null, data: MonthData) {
+  const key = period && `${period.from}:${period.to}`
+  const [got, setGot] = useState<{ key: string; rows: Expense[] } | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!period || !key) return
+    let stale = false
+    setFailed(false)
+    ;(async () => {
+      let rows = await expensesBetween(period.from, period.to)
+      // months never opened in the app do not have their fixed bills yet
+      const made = await Promise.all(monthRange(period.from, period.to).map((m) => ensureRecurring(m, data.recurring, rows.filter((e) => monthOf(e.spent_on) === m))))
+      if (made.some(Boolean)) rows = await expensesBetween(period.from, period.to)
+      if (!stale) setGot({ key, rows })
+    })().catch(() => !stale && setFailed(true))
+    return () => { stale = true }
+  }, [key, data])
+  return { rows: got && got.key === key ? got.rows : null, failed }
 }

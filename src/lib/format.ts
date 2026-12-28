@@ -31,6 +31,27 @@ export const monthShort = (ym: string) => {
   const [y, m] = ym.split('-').map(Number)
   return `${MESES_CURTOS[m - 1]}/${String(y).slice(2)}`
 }
+/** every month from `from` to `to`, both included */
+export const monthRange = (from: string, to: string) => {
+  const out: string[] = []
+  for (let m = from; m <= to; m = addMonths(m, 1)) out.push(m)
+  return out
+}
+
+/** Months looked at together in Gastos. */
+export type Period = { kind: 'semestre' | 'ano' | 'livre'; from: string; to: string }
+export const periodOf = (kind: Period['kind'], ym: string): Period => {
+  const [y, m] = ym.split('-').map(Number)
+  if (kind === 'ano') return { kind, from: `${y}-01`, to: `${y}-12` }
+  if (kind === 'semestre') return m <= 6 ? { kind, from: `${y}-01`, to: `${y}-06` } : { kind, from: `${y}-07`, to: `${y}-12` }
+  return { kind, from: addMonths(ym, -2), to: ym }
+}
+export const periodLabel = (p: Period) => {
+  const y = p.from.slice(0, 4)
+  if (p.kind === 'ano') return `Ano de ${y}`
+  if (p.kind === 'semestre') return `${p.from.endsWith('01') ? '1º' : '2º'} semestre de ${y}`
+  return p.from === p.to ? monthLabel(p.from) : `${monthShort(p.from)} a ${monthShort(p.to)}`
+}
 export const dateLabel = (d: string) => {
   const [, m, day] = d.split('-')
   return `${day}/${m}`
