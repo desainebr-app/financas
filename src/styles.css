@@ -587,3 +587,24 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .rule-parts .small { font-size: .78rem; }
 }
 @media (max-width: 370px) { .rule-parts { gap: 6px; } .rule-parts > div { padding: 8px 6px; } .rule-parts .small { font-size: .66rem; } }
+
+/* goal reminder */
+.alert-dialog.meta { --tone: var(--accent-text); }
+
+/* several months together, in Gastos */
+.period { padding: 10px; display: flex; flex-direction: column; gap: 12px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.seg button { height: 40px; padding: 0 4px; border: 0; border-radius: 10px; background: none; font-weight: 550; font-size: 0.92rem; color: var(--text-2); }
+.seg button:hover { background: var(--surface-2); }
+.seg button.on { background: var(--accent-soft); color: var(--accent-text); }
+.period-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.period-range label { min-width: 0; }
+.period-kpis { grid-template-columns: repeat(3, 1fr); }
+.show-all { width: 100%; margin: 12px 0; }
+.ranking.by-month li { grid-template-columns: 60px 1fr 100px; }
+@media (max-width: 640px) {
+  .period-kpis { grid-template-columns: 1fr 1fr; }
+  .period-kpis > :first-child { grid-column: 1 / -1; }
+  .ranking.by-month li { grid-template-columns: 56px 1fr 96px; }
+  .ranking.by-month li .meter { grid-column: auto; grid-row: auto; }
+}

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ChevronRight } from 'lucide-react'
-import { supabase, num, type Category, type Expense, type Income, type Profile } from './lib/supabase'
+import { supabase, num, type Category, type Expense, type Goal, type Income, type Profile } from './lib/supabase'
 import { applyTheme, loadTheme, setTexture, setTheme } from './lib/theme'
 import { useMonthData } from './lib/data'
-import { addMonths, currentMonth, firstDay, lastDay, monthLabel } from './lib/format'
+import { addMonths, currentMonth, firstDay, lastDay, monthLabel, periodLabel, periodOf, today, type Period } from './lib/format'
+import { dueGoals, loadGoalAlerts, setGoalAlert } from './lib/goalAlerts'
 import { buildReport } from './lib/insights'
 import { Avatar, Logo } from './components/ui'
 import { Auth, NewPassword } from './components/Auth'
@@ -18,7 +19,7 @@ import { Reports } from './components/Reports'
 import { PlanView } from './components/PlanView'
 import { Assistant } from './components/Assistant'
 import { Tutorial } from './components/Tutorial'
-import { AlertDialog, useAcks } from './components/Alerts'
+import { AlertDialog, GoalDialog, useAcks } from './components/Alerts'
 import { isNative, newerVersion, onBack, APK_URL } from './lib/native'
 import { buildAlerts, buildPlan } from './lib/plan'
 import type { Msg } from './lib/tino'
@@ -108,6 +109,8 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
   const [tab, setTab] = useState<Tab>('painel')
   const [ym, setYm] = useState(currentMonth())
   const [filter, setFilter] = useState('')
+  const [period, setPeriod] = useState<Period | null>(null)
+  const [due, setDue] = useState<Goal[]>([])
   const [adding, setAdding] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [closedNotice, setClosedNotice] = useState<string | null>(null)
@@ -130,11 +133,27 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
     const n = nav.current, on = n?.querySelector<HTMLElement>('.tab.on')
     if (n && on) n.scrollTo({ left: on.offsetLeft - n.offsetLeft - (n.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' })
   }, [tab])
-  const openCategory = (id: string) => { setFilter(id); setTab('gastos') }
+  const openCategory = (id: string) => { setPeriod(null); setFilter(id); setTab('gastos') }
+  const several = tab === 'gastos' ? period : null
+  const step = (n: number) => {
+    if (several && several.kind !== 'livre') setPeriod(periodOf(several.kind, addMonths(several.from, n * (several.kind === 'ano' ? 12 : 6))))
+    else setYm(addMonths(ym, n))
+  }
+  const atToday = several ? several.kind === 'livre' || periodOf(several.kind, currentMonth()).from === several.from : ym === currentMonth()
 
   useEffect(() => {
     autoCloseLastMonth().then(setClosedNotice)
   }, [])
+
+  // goals whose reminder the person switched on, at most once a week each
+  useEffect(() => {
+    loadGoalAlerts().then(async (alerts) => {
+      if (!Object.keys(alerts).length) return
+      const { data } = await supabase.from('goals').select('*').order('created_at')
+      setDue(dueGoals(num(data as Goal[], ['target', 'saved']), alerts))
+    }).catch(() => {})
+  }, [])
+  const seenGoal = (g: Goal) => { setDue((d) => d.filter((x) => x.id !== g.id)); setGoalAlert(g.id, today()).catch(() => {}) }
 
   useEffect(() => onBack(() => {
     if (tab === 'painel') return false
@@ -187,10 +206,10 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
 
         {showsMonth && (
           <div className="month-bar">
-            <button className="icon-btn lg" onClick={() => setYm(addMonths(ym, -1))} aria-label="Mês anterior">‹</button>
-            <h1>{monthLabel(ym)}</h1>
-            <button className="icon-btn lg" onClick={() => setYm(addMonths(ym, 1))} aria-label="Próximo mês">›</button>
-            {ym !== currentMonth() && <button className="link small" onClick={() => setYm(currentMonth())}>voltar para hoje</button>}
+            {several?.kind !== 'livre' && <button className="icon-btn lg" onClick={() => step(-1)} aria-label={several ? 'Período anterior' : 'Mês anterior'}>‹</button>}
+            <h1>{several ? periodLabel(several) : monthLabel(ym)}</h1>
+            {several?.kind !== 'livre' && <button className="icon-btn lg" onClick={() => step(1)} aria-label={several ? 'Próximo período' : 'Próximo mês'}>›</button>}
+            {!atToday && <button className="link small" onClick={() => (several ? setPeriod(periodOf(several.kind, currentMonth())) : setYm(currentMonth()))}>voltar para hoje</button>}
           </div>
         )}
 
@@ -207,7 +226,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         {data && tab === 'painel' && (
           <Dashboard ym={ym} data={data} reload={reload} blinking={new Set(pending.map((a) => a.categoryId))} onAddExpense={() => setAdding(true)} onOpenCategory={openCategory} />
         )}
-        {data && tab === 'gastos' && <Expenses data={data} reload={reload} filter={filter} setFilter={setFilter} />}
+        {data && tab === 'gastos' && <Expenses ym={ym} data={data} reload={reload} filter={filter} setFilter={setFilter} period={period} setPeriod={setPeriod} onOpenMonth={(m) => { setPeriod(null); setYm(m); window.scrollTo({ top: 0 }) }} />}
         {plan && tab === 'plano' && <PlanView ym={ym} plan={plan} reload={reload} />}
         {data && tab === 'fechamento' && <Reports ym={ym} data={data} setYm={setYm} />}
         {tab === 'metas' && <Goals />}
@@ -225,6 +244,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         </button>
       )}
       {pending.length > 0 && !adding && <AlertDialog key={pending[0].categoryId + pending[0].level} alert={pending[0]} onAck={ack} />}
+      {pending.length === 0 && due.length > 0 && data && !adding && <GoalDialog key={due[0].id} goal={due[0]} onOk={() => seenGoal(due[0])} />}
       {adding && data && <ExpenseForm categories={data.categories} defaultDate={defaultDate} onClose={() => setAdding(false)} onSaved={reload} />}
     </div>
   )
