@@ -4,7 +4,8 @@ import { ChevronRight } from 'lucide-react'
 import { supabase, num, type Category, type Expense, type Goal, type Income, type Profile } from './lib/supabase'
 import { applyTheme, loadTheme, setTexture, setTheme } from './lib/theme'
 import { useMonthData } from './lib/data'
-import { addMonths, currentMonth, firstDay, lastDay, monthLabel, periodLabel, periodOf, today, type Period } from './lib/format'
+import { addMonths, currentMonth, endOf, firstDay, periodLabel, periodOf, setStartDay, spanLabel, startOf, today, type Period } from './lib/format'
+import { readPayday, startDayOf, type Payday } from './lib/payday'
 import { dueGoals, loadGoalAlerts, setGoalAlert } from './lib/goalAlerts'
 import { buildReport } from './lib/insights'
 import { Avatar, Logo } from './components/ui'
@@ -38,6 +39,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [recovering, setRecovering] = useState(false)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [payday, setPaydayState] = useState<Payday>({ day: null, fromPayday: false })
+  const setPayday = (p: Payday) => { setStartDay(startDayOf(p)); setPaydayState(p) }
   const [replay, setReplay] = useState(false)
   const [seenBy, setSeenBy] = useState<string | null>(null)
 
@@ -58,8 +61,10 @@ export default function App() {
       applyTheme('#00b894', window.matchMedia('(prefers-color-scheme: dark)').matches)
       return
     }
-    supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => {
+    // the account is asked again because another device may have changed the payday
+    Promise.all([supabase.from('profiles').select('*').eq('id', session.user.id).single(), supabase.auth.getUser()]).then(([{ data }, fresh]) => {
       if (data) {
+        setPayday(readPayday((fresh.data.user ?? session.user).user_metadata))
         setProfile(data as Profile)
         loadTheme(session.user.id, session.user.user_metadata?.theme, session.user.user_metadata?.texture)
         applyTheme(data.theme_color, data.dark_mode)
@@ -71,7 +76,7 @@ export default function App() {
   if (recovering && session) return <NewPassword onDone={() => setRecovering(false)} />
   if (!session) return <Auth />
   if (!profile) return <div className="loading">Carregando…</div>
-  if (!profile.onboarded) return <Onboarding profile={profile} onDone={setProfile} />
+  if (!profile.onboarded) return <Onboarding profile={profile} onDone={(p, pay) => { setPayday(pay); setProfile(p) }} />
 
   // shown once per person: the account remembers it, and this device too in case the connection fails
   const key = 'tino-tutorial-' + session.user.id
@@ -84,7 +89,7 @@ export default function App() {
     supabase.auth.updateUser({ data: { tutorial_seen: true } }).catch(() => {})
   }
   if (!seen || replay) return <Tutorial onDone={finishTutorial} />
-  return <Main profile={profile} email={session.user.email ?? ''} setProfile={setProfile} onTutorial={() => setReplay(true)} />
+  return <Main key={startDayOf(payday)} payday={payday} onPayday={setPayday} profile={profile} email={session.user.email ?? ''} setProfile={setProfile} onTutorial={() => setReplay(true)} />
 }
 
 /** At the start of a new month, closes last month automatically if it had activity. */
@@ -92,20 +97,20 @@ async function autoCloseLastMonth(): Promise<string | null> {
   const prev = addMonths(currentMonth(), -1)
   const { data: existing } = await supabase.from('monthly_reports').select('id').eq('month', firstDay(prev)).maybeSingle()
   if (existing) return null
-  const from = firstDay(addMonths(prev, -3))
+  const from = startOf(addMonths(prev, -3))
   const [c, i, e] = await Promise.all([
     supabase.from('categories').select('*'),
     supabase.from('incomes').select('*').eq('month', firstDay(prev)),
-    supabase.from('expenses').select('*').gte('spent_on', from).lte('spent_on', lastDay(prev)),
+    supabase.from('expenses').select('*').gte('spent_on', from).lte('spent_on', endOf(prev)),
   ])
   const history = num(e.data as Expense[], ['amount'])
-  if (!history.some((x) => x.spent_on >= firstDay(prev))) return null
+  if (!history.some((x) => x.spent_on >= startOf(prev))) return null
   const report = buildReport(prev, num(c.data as Category[], ['monthly_limit']), num(i.data as Income[], ['amount']), history)
   const { error } = await supabase.from('monthly_reports').insert({ month: firstDay(prev), data: report })
   return error ? null : prev
 }
 
-function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; email: string; setProfile: (p: Profile) => void; onTutorial: () => void }) {
+function Main({ payday, onPayday, profile, email, setProfile, onTutorial }: { payday: Payday; onPayday: (p: Payday) => void; profile: Profile; email: string; setProfile: (p: Profile) => void; onTutorial: () => void }) {
   const [tab, setTab] = useState<Tab>('painel')
   const [ym, setYm] = useState(currentMonth())
   const [filter, setFilter] = useState('')
@@ -167,7 +172,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
   }, [])
 
   const showsMonth = tab === 'painel' || tab === 'gastos' || tab === 'plano' || tab === 'fechamento'
-  const defaultDate = ym === currentMonth() ? undefined : `${ym}-01`
+  const defaultDate = ym === currentMonth() ? undefined : startOf(ym)
 
   return (
     <div className="app">
@@ -196,7 +201,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         )}
         {closedNotice && (
           <div className="notice ok row-between no-print">
-            <span>O relatório de {monthLabel(closedNotice)} está pronto. As ideias para este mês estão no Assistente Tino.</span>
+            <span>O relatório de {spanLabel(closedNotice)} está pronto. As ideias para este mês estão no Assistente Tino.</span>
             <span>
               <button className="link" onClick={() => { setYm(closedNotice); setTab('fechamento'); setClosedNotice(null) }}>Ver relatório</button>
               <button className="icon-btn" aria-label="Fechar aviso" onClick={() => setClosedNotice(null)}>✕</button>
@@ -207,7 +212,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
         {showsMonth && (
           <div className="month-bar">
             {several?.kind !== 'livre' && <button className="icon-btn lg" onClick={() => step(-1)} aria-label={several ? 'Período anterior' : 'Mês anterior'}>‹</button>}
-            <h1>{several ? periodLabel(several) : monthLabel(ym)}</h1>
+            <h1>{several ? periodLabel(several) : spanLabel(ym)}</h1>
             {several?.kind !== 'livre' && <button className="icon-btn lg" onClick={() => step(1)} aria-label={several ? 'Próximo período' : 'Próximo mês'}>›</button>}
             {!atToday && <button className="link small" onClick={() => (several ? setPeriod(periodOf(several.kind, currentMonth())) : setYm(currentMonth()))}>voltar para hoje</button>}
           </div>
@@ -224,7 +229,7 @@ function Main({ profile, email, setProfile, onTutorial }: { profile: Profile; em
           </button>
         )}
         {data && tab === 'painel' && (
-          <Dashboard ym={ym} data={data} reload={reload} blinking={new Set(pending.map((a) => a.categoryId))} onAddExpense={() => setAdding(true)} onOpenCategory={openCategory} />
+          <Dashboard payday={payday} onPayday={onPayday} ym={ym} data={data} reload={reload} blinking={new Set(pending.map((a) => a.categoryId))} onAddExpense={() => setAdding(true)} onOpenCategory={openCategory} />
         )}
         {data && tab === 'gastos' && <Expenses ym={ym} data={data} reload={reload} filter={filter} setFilter={setFilter} period={period} setPeriod={setPeriod} onOpenMonth={(m) => { setPeriod(null); setYm(m); window.scrollTo({ top: 0 }) }} />}
         {plan && tab === 'plano' && <PlanView ym={ym} plan={plan} reload={reload} />}

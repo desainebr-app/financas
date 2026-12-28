@@ -70,7 +70,7 @@ input, select { font: inherit; color: var(--text); }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; font-weight: 550; }
 fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 legend { font-size: 0.9rem; font-weight: 550; padding: 0; margin-bottom: 8px; }
-input:not([type='checkbox']):not([type='color']), select {
+input:not([type='checkbox']):not([type='radio']):not([type='color']), select {
   height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); outline: none; width: 100%;
 }
 input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -608,3 +608,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .ranking.by-month li { grid-template-columns: 56px 1fr 96px; }
   .ranking.by-month li .meter { grid-column: auto; grid-row: auto; }
 }
+
+/* payday */
+.payday { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.payday .hint { font-size: 0.86rem; }
+.payday .hint strong { color: var(--text); }
