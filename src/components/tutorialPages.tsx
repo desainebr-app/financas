@@ -304,7 +304,7 @@ function CategoriesDemo({ s }: { s: number }) {
     )}>
       {s === 0 ? <><Month /><Kpis income={1600} spent={1082} /></> : s === 5 ? (
         <>
-          {[['Trocar email', 'Pede a senha e uma confirmação'], ['Trocar senha', 'Mínimo de 6 letras ou números'], ['Avisos por email', 'Só chegam se você marcar'], ['Instalar o Tino', 'Coloca o ícone na tela do celular'], ['Privacidade', 'Cada pessoa vê só os próprios dados']].map(([a, b]) => <div key={a} className="tu-card tu-main"><b>{a}</b><small>{b}</small></div>)}
+          {[['Trocar email', 'Pede a senha e uma confirmação'], ['Trocar senha', 'Pede a senha atual antes'], ['Avisos por email', 'Só chegam se você marcar'], ['Instalar o Tino', 'Coloca o ícone na tela do celular'], ['Privacidade', 'Cada pessoa vê só os próprios dados']].map(([a, b]) => <div key={a} className="tu-card tu-main"><b>{a}</b><small>{b}</small></div>)}
         </>
       ) : (
         <div className="tu-card tu-list">

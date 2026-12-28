@@ -1,7 +1,8 @@
-import { OctagonAlert, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { OctagonAlert, PartyPopper, Target, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { chime } from '../lib/sound'
-import { supabase } from '../lib/supabase'
+import { supabase, type Goal } from '../lib/supabase'
+import { goalMessage } from '../lib/goalAlerts'
 import type { Alert } from '../lib/plan'
 import { firstDay, money, pct } from '../lib/format'
 
@@ -28,32 +29,44 @@ export function useAcks(ym: string) {
 }
 
 /** One warning at a time, centred over a blurred page; only its button closes it. */
-export function AlertDialog({ alert: a, onAck }: { alert: Alert; onAck: (a: Alert) => void }) {
+function Popup({ tone, icon: Icon, name, title, children, onOk }: { tone: 'perto' | 'passou' | 'meta'; icon: LucideIcon; name: string; title: string; children: ReactNode; onOk: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) {
       d.showModal()
-      chime(a.level === 'passou')
+      chime(tone === 'passou')
     }
   }, [])
-  const over = a.level === 'passou'
-  const Icon = over ? OctagonAlert : TriangleAlert
-  const of = a.source === 'limite' ? 'do limite' : 'do sugerido'
   return (
     <dialog
       ref={ref}
-      className={'alert-dialog no-print ' + a.level}
+      className={'alert-dialog no-print ' + tone}
       aria-labelledby="alert-title"
       onKeyDown={(e) => e.key === 'Escape' && e.preventDefault()}
       onCancel={(e) => e.preventDefault()}
       onClose={() => ref.current?.showModal()}
     >
       <span className="alert-icon" aria-hidden><Icon size={26} strokeWidth={1.75} /></span>
-      <h2 id="alert-title" tabIndex={-1} autoFocus style={{ outline: "none" }}>{a.name}</h2>
-      <strong>{over ? `Passou ${money(a.spent - a.cap)} ${of}` : `Já usou ${pct(a.spent / a.cap)} ${of}`}</strong>
-      <p>{money(a.spent)} de {money(a.cap)}. {over ? 'Segure os gastos aqui até o fim do mês.' : 'Vá com calma até o fim do mês.'}</p>
-      <button className="btn alert-ok" onClick={() => onAck(a)}>OK, entendi</button>
+      <h2 id="alert-title" tabIndex={-1} autoFocus style={{ outline: "none" }}>{name}</h2>
+      <strong>{title}</strong>
+      <p>{children}</p>
+      <button className="btn alert-ok" onClick={onOk}>OK, entendi</button>
     </dialog>
   )
+}
+
+export function AlertDialog({ alert: a, onAck }: { alert: Alert; onAck: (a: Alert) => void }) {
+  const over = a.level === 'passou'
+  const of = a.source === 'limite' ? 'do limite' : 'do sugerido'
+  return (
+    <Popup tone={a.level} icon={over ? OctagonAlert : TriangleAlert} name={a.name} title={over ? `Passou ${money(a.spent - a.cap)} ${of}` : `Já usou ${pct(a.spent / a.cap)} ${of}`} onOk={() => onAck(a)}>
+      {money(a.spent)} de {money(a.cap)}. {over ? 'Segure os gastos aqui até o fim do mês.' : 'Vá com calma até o fim do mês.'}
+    </Popup>
+  )
+}
+
+export function GoalDialog({ goal, onOk }: { goal: Goal; onOk: () => void }) {
+  const m = goalMessage(goal)
+  return <Popup tone="meta" icon={m.done ? PartyPopper : Target} name={goal.name} title={m.title} onOk={onOk}>{m.text}</Popup>
 }

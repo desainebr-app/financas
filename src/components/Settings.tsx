@@ -13,7 +13,6 @@ export function Settings({ profile, email, onSaved, onTutorial, children }: { pr
   const [theme, setThemeId] = useState(getTheme())
   const [texture, setTex] = useState(getTexture())
   const [msg, setMsg] = useState<string | null>(null)
-  const [pw, setPw] = useState('')
 
   const preview = (c: string, d: boolean, t: string | null = theme) => { setTheme(t); applyTheme(c, d) }
   const pickColor = (c: string) => { setColor(c); setThemeId(null); preview(c, dark, null) }
@@ -26,13 +25,6 @@ export function Settings({ profile, email, onSaved, onTutorial, children }: { pr
     if (!error) saveTheme(profile.id, theme, texture)
     setMsg(error ? error.message : 'Perfil salvo.')
     if (data) onSaved(data as Profile)
-  }
-
-  async function changePassword(e: FormEvent) {
-    e.preventDefault()
-    const { error } = await supabase.auth.updateUser({ password: pw })
-    setMsg(error ? error.message : 'Senha alterada.')
-    setPw('')
   }
 
   return (
@@ -64,11 +56,7 @@ export function Settings({ profile, email, onSaved, onTutorial, children }: { pr
       </section>
       {children}
       <EmailCard email={email} />
-      <form className="card stack" onSubmit={changePassword}>
-        <h2 className="section-title">Trocar senha</h2>
-        <label>Nova senha<input type="password" minLength={6} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></label>
-        <button className="btn ghost">Alterar senha</button>
-      </form>
+      <PasswordCard email={email} />
       <EmailUpdates profile={profile} onSaved={onSaved} />
       <InstallCard />
       <Privacy />
@@ -113,6 +101,53 @@ function PhotoField({ profile, onSaved }: { profile: Profile; onSaved: (p: Profi
         {err && <span className="hint" role="alert">{err}</span>}
       </div>
     </div>
+  )
+}
+
+/** The new password is only accepted after the current one is checked; whoever forgot it gets a link by email. */
+function PasswordCard({ email }: { email: string }) {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [again, setAgain] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const fail = (text: string) => { setBusy(false); setMsg({ ok: false, text }) }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setMsg(null)
+    if (next !== again) return fail('As duas senhas novas estão diferentes.')
+    if (next === current) return fail('A nova senha precisa ser diferente da atual.')
+    setBusy(true)
+    const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current })
+    if (wrong) return fail(wrong.status === 400 ? 'Senha atual incorreta.' : 'Não consegui confirmar agora. Tente de novo em alguns minutos.')
+    const { error } = await supabase.auth.updateUser({ password: next })
+    if (error) return fail(error.code === 'weak_password' ? 'Essa senha é fraca. Tente uma mais longa.' : 'Não consegui trocar a senha. Tente de novo.')
+    setBusy(false)
+    setCurrent('')
+    setNext('')
+    setAgain('')
+    setMsg({ ok: true, text: 'Senha alterada.' })
+  }
+  async function forgot() {
+    setMsg(null)
+    setBusy(true)
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() })
+    if (error) return fail(error.status === 429 ? 'Muitos emails enviados agora. Tente de novo em uma hora.' : 'Não consegui enviar o email. Tente de novo.')
+    setBusy(false)
+    setMsg({ ok: true, text: `Enviamos um link para ${email}. Abra para criar uma nova senha.` })
+  }
+
+  return (
+    <form className="card stack" onSubmit={submit}>
+      <h2 className="section-title" style={{ margin: 0 }}>Trocar senha</h2>
+      <label>Senha atual<input type="password" required value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></label>
+      <label>Nova senha<input type="password" minLength={6} required value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></label>
+      <label>Repita a nova senha<input type="password" minLength={6} required value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></label>
+      {msg && <div className={'notice ' + (msg.ok ? 'ok' : 'err')} role="status">{msg.text}</div>}
+      <button className="btn ghost" disabled={busy}>{busy ? 'Aguarde…' : 'Alterar senha'}</button>
+      <button type="button" className="link small center" disabled={busy} onClick={forgot}>Esqueci minha senha atual</button>
+    </form>
   )
 }
 
@@ -202,7 +237,7 @@ function Privacy() {
       <details>
         <summary>Ler o aviso de privacidade</summary>
         <h3>O que fica guardado</h3>
-        <p>Nome, email, foto (se você colocar), cor, renda, gastos, limites, metas e relatórios. A senha é guardada de forma codificada e ninguém consegue lê-la.</p>
+        <p>Nome, email, foto (se você colocar), cor, renda, gastos, limites, metas, avisos que você ligou e relatórios. A senha é guardada de forma codificada e ninguém consegue lê-la.</p>
         <h3>Para que serve</h3>
         <p>Para mostrar suas contas, calcular sugestões e avisos e manter seu acesso. Novidades por email só são enviadas se você marcar essa opção.</p>
         <h3>Onde fica</h3>
@@ -213,7 +248,7 @@ function Privacy() {
         <p>As respostas são calculadas no seu aparelho com os números que você registrou. A conversa não é guardada: some quando você fecha o app.</p>
         <h3>Seus direitos</h3>
         <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode ver, corrigir, exportar e pedir a exclusão dos seus dados. Você corrige e apaga gastos no próprio app e exporta em Fechamento. Para excluir a conta, fale com quem administra o Tino.</p>
-        <p className="hint">Atualizado em 23 de dezembro de 2026.</p>
+        <p className="hint">Atualizado em 28 de dezembro de 2026.</p>
       </details>
       <p className="hint">© 2026 Tino. Todos os direitos reservados.</p>
     </section>

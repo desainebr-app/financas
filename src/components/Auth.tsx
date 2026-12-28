@@ -11,6 +11,10 @@ const ERROS: Record<string, string> = {
   'User already registered': 'Já existe uma conta com esse email.',
 }
 
+/** Each browser words a lost connection its own way: "Load failed", "Failed to fetch"… */
+const explain = (e: { name?: string; message: string }) =>
+  ERROS[e.message] ?? (e.name === 'AuthRetryableFetchError' ? 'O Tino está fora do ar ou você está sem internet. Tente de novo em alguns minutos.' : e.message)
+
 export function Auth() {
   const [mode, setMode] = useState<Mode>('entrar')
   const [name, setName] = useState('')
@@ -34,7 +38,7 @@ export function Auth() {
       ;({ error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() }))
       if (!error) setMsg({ ok: true, text: 'Se o email estiver cadastrado, você vai receber um link para criar uma nova senha.' })
     }
-    if (error) setMsg({ ok: false, text: ERROS[error.message] ?? error.message })
+    if (error) setMsg({ ok: false, text: explain(error) })
     setBusy(false)
   }
 

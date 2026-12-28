@@ -1,13 +1,18 @@
 import { Pencil, Target } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase, num, type Goal } from '../lib/supabase'
-import { money, pct, round2 } from '../lib/format'
+import { money, pct, round2, today } from '../lib/format'
+import { loadGoalAlerts, setGoalAlert, type GoalAlerts } from '../lib/goalAlerts'
+import { GoalDialog } from './Alerts'
 import { Empty, Modal, MoneyInput, moneyStr, parseMoney } from './ui'
 
 export function Goals() {
   const [goals, setGoals] = useState<Goal[] | null>(null)
   const [editing, setEditing] = useState<Goal | 'new' | null>(null)
   const [deposit, setDeposit] = useState<Goal | null>(null)
+  const [alerts, setAlerts] = useState<GoalAlerts | null>(null)
+  const [reached, setReached] = useState<Goal | null>(null)
+  const [err, setErr] = useState<string | null>(null)
 
   const load = async () => {
     const { data } = await supabase.from('goals').select('*').order('created_at')
@@ -15,7 +20,24 @@ export function Goals() {
   }
   useEffect(() => {
     load()
+    loadGoalAlerts().then(setAlerts).catch(() => {})
   }, [])
+
+  async function toggle(g: Goal, on: boolean) {
+    const before = alerts
+    setErr(null)
+    setAlerts((a) => { const n = { ...a }; if (on) n[g.id] = today(); else delete n[g.id]; return n })
+    try {
+      setAlerts(await setGoalAlert(g.id, on ? today() : null))
+    } catch {
+      setAlerts(before)
+      setErr('Não consegui salvar o aviso. Tente de novo.')
+    }
+  }
+  async function deposited(g: Goal) {
+    await load()
+    if (alerts?.[g.id]) setReached(g)
+  }
 
   if (!goals) return <div className="loading">Carregando…</div>
 
@@ -25,6 +47,7 @@ export function Goals() {
         <h2 className="section-title">Metas de economia</h2>
         <button className="btn primary" onClick={() => setEditing('new')}>+ Nova meta</button>
       </div>
+      {err && <div className="notice err" role="alert">{err}</div>}
       {goals.length === 0 ? (
         <div className="card">
           <Empty icon={Target} title="Nenhuma meta ainda">Crie uma meta (viagem, reserva de emergência, notebook novo) e acompanhe quanto já guardou.</Empty>
@@ -51,13 +74,20 @@ export function Goals() {
                   {perMonth != null && p < 1 && <span className="muted">guarde {money(perMonth)}/mês</span>}
                 </div>
                 <button className="btn ghost" onClick={() => setDeposit(g)}>+ Guardar dinheiro</button>
+                {p < 1 && (
+                  <label className="check small">
+                    <input type="checkbox" checked={!!alerts?.[g.id]} disabled={!alerts} onChange={(e) => toggle(g, e.target.checked)} />
+                    Me avisar quanto falta
+                  </label>
+                )}
               </div>
             )
           })}
         </div>
       )}
       {editing && <GoalForm goal={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={load} />}
-      {deposit && <DepositForm goal={deposit} onClose={() => setDeposit(null)} onSaved={load} />}
+      {deposit && <DepositForm goal={deposit} onClose={() => setDeposit(null)} onSaved={deposited} />}
+      {reached && <GoalDialog key={reached.id} goal={reached} onOk={() => setReached(null)} />}
     </div>
   )
 }
@@ -81,6 +111,7 @@ function GoalForm({ goal, onClose, onSaved }: { goal: Goal | null; onClose: () =
   async function remove() {
     if (!goal || !confirm(`Apagar a meta "${goal.name}"?`)) return
     await supabase.from('goals').delete().eq('id', goal.id)
+    setGoalAlert(goal.id, null).catch(() => {})
     onSaved()
     onClose()
   }
@@ -102,20 +133,24 @@ function GoalForm({ goal, onClose, onSaved }: { goal: Goal | null; onClose: () =
   )
 }
 
-function DepositForm({ goal, onClose, onSaved }: { goal: Goal; onClose: () => void; onSaved: () => void }) {
+function DepositForm({ goal, onClose, onSaved }: { goal: Goal; onClose: () => void; onSaved: (g: Goal) => void }) {
+  const [err, setErr] = useState(false)
   const [value, setValue] = useState('')
   async function save(e: FormEvent) {
     e.preventDefault()
     const v = parseMoney(value)
     if (!(v > 0)) return
-    await supabase.from('goals').update({ saved: round2(goal.saved + v) }).eq('id', goal.id)
-    onSaved()
+    const saved = round2(goal.saved + v)
+    const { error } = await supabase.from('goals').update({ saved }).eq('id', goal.id)
+    if (error) return setErr(true)
+    onSaved({ ...goal, saved })
     onClose()
   }
   return (
     <Modal title={`Guardar em "${goal.name}"`} onClose={onClose}>
       <form className="stack" onSubmit={save}>
         <label>Valor<MoneyInput value={value} onChange={setValue} autoFocus /></label>
+        {err && <div className="notice err">Não consegui salvar. Tente de novo.</div>}
         <button className="btn primary">Guardar</button>
       </form>
     </Modal>
