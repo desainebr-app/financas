@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase, type Category, type Expense, type PaymentMethod } from '../lib/supabase'
-import { PAYMENT_LABEL, monthOf, round2, shiftDate, today, firstDay } from '../lib/format'
+import { PAYMENT_LABEL, monthKey, round2, shiftDate, today, firstDay } from '../lib/format'
 import { parseSpoken } from '../lib/voice'
 import { FileImport } from './FileImport'
 import { VoiceInput } from './VoiceInput'
@@ -77,7 +77,7 @@ export function ExpenseForm({ categories, expense, defaultDate, onClose, onSaved
     } else if (recurring) {
       const { data, error: e1 } = await supabase
         .from('recurring_expenses')
-        .insert({ category_id: categoryId, amount: value, description, payment_method: method, day: Math.min(Number(date.slice(8, 10)), 28), start_month: firstDay(monthOf(date)) })
+        .insert({ category_id: categoryId, amount: value, description, payment_method: method, day: Math.min(Number(date.slice(8, 10)), 28), start_month: firstDay(monthKey(date)) })
         .select()
         .single()
       error = e1

@@ -3,7 +3,7 @@ import { CategoryIcon } from './icons'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Plan } from '../lib/plan'
-import { money, monthLabel, pct } from '../lib/format'
+import { money, spanLabel, pct } from '../lib/format'
 import { Empty } from './ui'
 
 export function PlanView({ ym, plan, reload }: { ym: string; plan: Plan; reload: () => void }) {
@@ -31,7 +31,7 @@ export function PlanView({ ym, plan, reload }: { ym: string; plan: Plan; reload:
     <div className="stack-lg">
       <section className="card plan-head">
         <div>
-          <h2 className="section-title">Plano de gastos para {monthLabel(ym)}</h2>
+          <h2 className="section-title">Plano de gastos para {spanLabel(ym)}</h2>
           <p className="muted small">Calculado a partir da sua média dos últimos 3 meses e da regra 50/30/20.</p>
         </div>
         <div className="plan-sums">

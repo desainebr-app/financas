@@ -2,9 +2,10 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNo
 import { isNative, siteUrl } from '../lib/native'
 import { supabase, type Profile } from '../lib/supabase'
 import { applyTheme, getTexture, getTheme, PRESET_COLORS, saveTheme, setTexture, setTheme } from '../lib/theme'
-import { firstDay, currentMonth } from '../lib/format'
+import { firstDay, currentMonth, setStartDay } from '../lib/format'
+import { savePayday, startDayOf, type Payday } from '../lib/payday'
 import { canInstall, install, isInstalled, isIOS, subscribeInstall } from '../lib/install'
-import { Avatar, ColorPicker, MoneyInput, parseMoney, TextureOption, ThemePicker } from './ui'
+import { Avatar, ColorPicker, MoneyInput, parseMoney, PaydayField, TextureOption, ThemePicker } from './ui'
 
 export function Settings({ profile, email, onSaved, onTutorial, children }: { profile: Profile; email: string; onSaved: (p: Profile) => void; onTutorial: () => void; children?: ReactNode }) {
   const [name, setName] = useState(profile.name ?? '')
@@ -237,7 +238,7 @@ function Privacy() {
       <details>
         <summary>Ler o aviso de privacidade</summary>
         <h3>O que fica guardado</h3>
-        <p>Nome, email, foto (se você colocar), cor, renda, gastos, limites, metas, avisos que você ligou e relatórios. A senha é guardada de forma codificada e ninguém consegue lê-la.</p>
+        <p>Nome, email, foto (se você colocar), cor, renda, dia em que recebe, gastos, limites, metas, avisos que você ligou e relatórios. A senha é guardada de forma codificada e ninguém consegue lê-la.</p>
         <h3>Para que serve</h3>
         <p>Para mostrar suas contas, calcular sugestões e avisos e manter seu acesso. Novidades por email só são enviadas se você marcar essa opção.</p>
         <h3>Onde fica</h3>
@@ -275,7 +276,8 @@ function InstallCard() {
   )
 }
 
-export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: Profile) => void }) {
+export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: Profile, pay: Payday) => void }) {
+  const [pay, setPay] = useState<Payday>({ day: null, fromPayday: false })
   const [step, setStep] = useState(0)
   const [name, setName] = useState(profile.name ?? '')
   const [income, setIncome] = useState('')
@@ -288,11 +290,14 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: 
 
   async function finish() {
     setBusy(true)
+    // if the day cannot be saved the app simply opens on calendar months
+    const day = pay.day && (await savePayday(pay)) ? pay : { day: null, fromPayday: false }
+    setStartDay(startDayOf(day))
     const v = parseMoney(income)
     if (v > 0) await supabase.from('incomes').insert({ month: firstDay(currentMonth()), source: 'Salário', amount: v })
     const { data } = await supabase.from('profiles').update({ name, theme_color: color, onboarded: true }).eq('id', profile.id).select().single()
     saveTheme(profile.id, theme, texture)
-    onDone(data as Profile)
+    onDone(data as Profile, day)
   }
 
   const next = (e: FormEvent) => {
@@ -317,6 +322,7 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (p: 
             <h1>Quanto você ganha por mês?</h1>
             <p className="muted">Pode ser aproximado; depois dá para adicionar outras fontes de renda.</p>
             <MoneyInput value={income} onChange={setIncome} autoFocus required={false} />
+            <PaydayField value={pay} onChange={setPay} />
           </>
         )}
         {step === 2 && (

@@ -3,7 +3,7 @@ import { isNative, saveText } from '../lib/native'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, type Report } from '../lib/supabase'
 import type { MonthData } from '../lib/data'
-import { PAYMENT_LABEL, currentMonth, firstDay, money, monthLabel, monthOf, pct } from '../lib/format'
+import { PAYMENT_LABEL, currentMonth, firstDay, money, monthKey, monthLabel, pct, spanLabel } from '../lib/format'
 import { buildReport, type ReportData } from '../lib/insights'
 
 export function Reports({ ym, data, setYm }: { ym: string; data: MonthData; setYm: (ym: string) => void }) {
@@ -19,7 +19,7 @@ export function Reports({ ym, data, setYm }: { ym: string; data: MonthData; setY
     load()
   }, [])
 
-  const closed = saved.find((r) => monthOf(r.month) === ym)
+  const closed = saved.find((r) => monthKey(r.month) === ym)
   const isOpen = ym >= currentMonth()
 
   async function closeMonth() {
@@ -40,7 +40,7 @@ export function Reports({ ym, data, setYm }: { ym: string; data: MonthData; setY
     <div className="stack-lg">
       <div className="card report-head">
         <div>
-          <h2 className="section-title">Fechamento de {monthLabel(ym)}</h2>
+          <h2 className="section-title">Fechamento de {spanLabel(ym)}</h2>
           <p className="muted small">
             {closed ? `Fechado em ${new Date(closed.created_at).toLocaleDateString('pt-BR')}. Os números abaixo são os atuais.` : isOpen ? 'O mês ainda está em andamento: o relatório é uma prévia e vai mudando conforme você registra gastos.' : 'Este mês ainda não foi fechado.'}
           </p>
@@ -61,7 +61,7 @@ export function Reports({ ym, data, setYm }: { ym: string; data: MonthData; setY
           <ul className="history">
             {saved.map((r) => (
               <li key={r.id}>
-                <button className="link" onClick={() => setYm(monthOf(r.month))}>{monthLabel(monthOf(r.month))}</button>
+                <button className="link" onClick={() => setYm(monthKey(r.month))}>{monthLabel(monthKey(r.month))}</button>
                 <span className="muted">Gasto {money(r.data.total)}</span>
                 <strong className={r.data.balance < 0 ? 'neg' : ''}>Saldo {money(r.data.balance)}</strong>
               </li>

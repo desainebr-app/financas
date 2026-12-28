@@ -3,7 +3,7 @@ import { CategoryIcon } from './icons'
 import { useState, type ReactNode } from 'react'
 import { supabase, type Expense } from '../lib/supabase'
 import { usePeriodExpenses, type MonthData } from '../lib/data'
-import { PAYMENT_LABEL, addMonths, currentMonth, dateLabel, money, monthOf, monthRange, monthShort, periodOf, round2, today, type Period } from '../lib/format'
+import { PAYMENT_LABEL, addMonths, currentMonth, dateLabel, getStartDay, money, monthOf, monthRange, monthShort, periodOf, round2, today, type Period } from '../lib/format'
 import { ExpenseForm } from './ExpenseForm'
 import { Empty } from './ui'
 
@@ -134,6 +134,7 @@ function PeriodPicker({ ym, period, onChange }: { ym: string; period: Period | n
           <button key={k.id} type="button" className={kind === k.id ? 'on' : ''} aria-pressed={kind === k.id} onClick={() => onChange(k.id === 'mes' ? null : periodOf(k.id, ym))}>{k.label}</button>
         ))}
       </div>
+      {period && getStartDay() > 1 && <span className="hint">Cada mês começa no dia {getStartDay()}, quando você recebe.</span>}
       {period?.kind === 'livre' && (
         <div className="period-range">
           {Select({ label: 'De', value: period.from, set: (v) => pick(v, period.to) })}

@@ -1,6 +1,8 @@
 import { Sparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Profile } from '../lib/supabase'
+import type { Payday } from '../lib/payday'
+import { currentMonth, rangeLabel } from '../lib/format'
 import { PRESET_COLORS, themeVars } from '../lib/theme'
 import { THEMES } from '../lib/patterns'
 import { HAT, isChristmas, isNewYear, newYearGlasses, SILVER, SILVER_CHECK } from '../lib/season'
@@ -62,6 +64,32 @@ export function parseMoney(v: string) {
   return Number(normalized)
 }
 export const moneyStr = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
+
+/** Which day the salary comes in, and whether the month is counted from it. */
+export function PaydayField({ value, onChange }: { value: Payday; onChange: (p: Payday) => void }) {
+  const { day, fromPayday } = value
+  const before = day === 1 ? 31 : (day ?? 1) - 1
+  return (
+    <div className="payday">
+      <label>Dia em que você recebe
+        <select value={day ?? ''} onChange={(e) => { const d = Number(e.target.value) || null; onChange({ day: d, fromPayday: !!d && d > 1 }) }}>
+          <option value="">Não informar</option>
+          {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>Dia {i + 1}</option>)}
+        </select>
+      </label>
+      {day != null && day > 1 && (
+        <fieldset>
+          <legend>Contar meus gastos</legend>
+          <label className="check"><input type="radio" name="conta" checked={fromPayday} onChange={() => onChange({ day, fromPayday: true })} />Do dia {day} ao dia {before}</label>
+          <label className="check"><input type="radio" name="conta" checked={!fromPayday} onChange={() => onChange({ day, fromPayday: false })} />Do dia 1 ao fim do mês</label>
+          <span className="hint" role="status">
+            {fromPayday ? <>Seu mês agora: <strong>{rangeLabel(currentMonth(day), day)}</strong>. Os gastos de antes ficam no mês anterior.</> : 'O mês segue o calendário, mesmo recebendo no meio dele.'}
+          </span>
+        </fieldset>
+      )}
+    </div>
+  )
+}
 
 export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children?: ReactNode }) {
   return (

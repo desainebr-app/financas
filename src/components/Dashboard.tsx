@@ -3,17 +3,18 @@ import { CategoryIcon } from './icons'
 import { useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { EXTRA_INCOME, type MonthData } from '../lib/data'
-import { addMonths, firstDay, money, monthOf, monthShort, pct, round2 } from '../lib/format'
+import { savePayday, type Payday } from '../lib/payday'
+import { addMonths, firstDay, money, monthKey, monthOf, monthShort, pct, round2 } from '../lib/format'
 import { categoryStats, type CategoryStat } from '../lib/insights'
 import { Donut, MonthBars, Ring } from './charts'
-import { Empty, Modal, MoneyInput, moneyStr, parseMoney } from './ui'
+import { Empty, Modal, MoneyInput, moneyStr, parseMoney, PaydayField } from './ui'
 
 const WARN = 'var(--warning)'
 const CRIT = 'var(--critical)'
 
 type SortKey = 'name' | 'total' | 'limit' | 'share' | 'diff'
 
-export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExpense }: { ym: string; data: MonthData; reload: () => void; blinking: Set<string>; onOpenCategory: (id: string) => void; onAddExpense: () => void }) {
+export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExpense, payday, onPayday }: { payday: Payday; onPayday: (p: Payday) => void; ym: string; data: MonthData; reload: () => void; blinking: Set<string>; onOpenCategory: (id: string) => void; onAddExpense: () => void }) {
   const [editIncome, setEditIncome] = useState(false)
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'total', asc: false })
 
@@ -26,7 +27,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
   const months = Array.from({ length: 6 }, (_, i) => addMonths(ym, i - 5)).map((m) => ({
     label: monthShort(m),
     total: round2(data.history.filter((e) => monthOf(e.spent_on) === m).reduce((s, e) => s + e.amount, 0)),
-    income: round2(data.incomeHistory.filter((x) => monthOf(x.month) === m).reduce((s, x) => s + x.amount, 0)),
+    income: round2(data.incomeHistory.filter((x) => monthKey(x.month) === m).reduce((s, x) => s + x.amount, 0)),
     current: m === ym,
   }))
 
@@ -63,6 +64,7 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
           <span className="muted">Saldo restante</span>
           <strong className={balance < 0 ? 'neg' : ''}>{money(balance)}</strong>
           <span className="small muted">{balance < 0 ? 'gastou mais do que ganhou' : 'disponível'}</span>
+          {balance < 0 && !payday.day && data.incomes.length > 0 && <button className="link small" onClick={() => setEditIncome(true)}>Recebe em outro dia do mês?</button>}
         </div>
         <div className="card kpi">
           <span className="muted">Renda já usada</span>
@@ -177,16 +179,17 @@ export function Dashboard({ ym, data, reload, blinking, onOpenCategory, onAddExp
         </div>
       </section>
 
-      {editIncome && <IncomeEditor ym={ym} data={data} onClose={() => setEditIncome(false)} onSaved={reload} />}
+      {editIncome && <IncomeEditor ym={ym} data={data} payday={payday} onPayday={onPayday} onClose={() => setEditIncome(false)} onSaved={reload} />}
     </div>
   )
 }
 
-function IncomeEditor({ ym, data, onClose, onSaved }: { ym: string; data: MonthData; onClose: () => void; onSaved: () => void }) {
+function IncomeEditor({ ym, data, payday, onPayday, onClose, onSaved }: { payday: Payday; onPayday: (p: Payday) => void; ym: string; data: MonthData; onClose: () => void; onSaved: () => void }) {
   const [rows, setRows] = useState(
     data.incomes.length ? data.incomes.map((i) => ({ id: i.id as string | undefined, source: i.source, amount: moneyStr(i.amount) })) : [{ id: undefined, source: 'Salário', amount: '' }],
   )
   const [extra, setExtra] = useState('')
+  const [pay, setPay] = useState(payday)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const base = round2(rows.reduce((s, r) => s + (parseMoney(r.amount) || 0), 0))
@@ -210,8 +213,11 @@ function IncomeEditor({ ym, data, onClose, onSaved }: { ym: string; data: MonthD
       const { error } = await supabase.from('incomes').insert({ month: firstDay(ym), source: EXTRA_INCOME, amount: round2(more) })
       if (error) { setBusy(false); return setErr(error.message) }
     }
+    const moved = pay.day !== payday.day || pay.fromPayday !== payday.fromPayday
+    if (moved && !(await savePayday(pay))) { setBusy(false); return setErr('A renda foi salva, mas o dia não. Tente de novo.') }
     onSaved()
     onClose()
+    if (moved) onPayday(pay)
   }
 
   return (
@@ -237,6 +243,7 @@ function IncomeEditor({ ym, data, onClose, onSaved }: { ym: string; data: MonthD
           </div>
         ))}
         <button type="button" className="btn ghost" onClick={() => setRows([...rows, { id: undefined, source: '', amount: '' }])}>+ Outra fonte de renda</button>
+        <PaydayField value={pay} onChange={setPay} />
         {err && <div className="notice err">{err}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>
       </form>
