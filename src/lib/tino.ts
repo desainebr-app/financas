@@ -1,6 +1,6 @@
 import { buildReport, type ReportData, type Tip } from './insights'
 import { buildPlan, type Plan } from './plan'
-import { addMonths, currentMonth, daysIn, money, monthLabel, monthOf, pct, round2, today } from './format'
+import { addMonths, currentMonth, endOf, getStartDay, money, monthKey, monthLabel, pct, rangeLabel, round2, startOf, today } from './format'
 import type { Expense, Goal } from './supabase'
 import type { MonthData } from './data'
 import { norm } from './voice'
@@ -14,9 +14,9 @@ export function buildFacts(data: MonthData, goals: Goal[]): Facts {
   const income = data.incomes.reduce((t, i) => t + i.amount, 0)
   return {
     ym,
-    daysLeft: daysIn(ym) - Number(today().slice(8)) + 1,
+    daysLeft: Math.round((Date.parse(endOf(ym)) - Date.parse(today())) / 864e5) + 1,
     now: buildReport(ym, data.categories, data.incomes, data.history),
-    last: buildReport(prev, data.categories, data.incomeHistory.filter((i) => monthOf(i.month) === prev), data.history),
+    last: buildReport(prev, data.categories, data.incomeHistory.filter((i) => monthKey(i.month) === prev), data.history),
     plan: buildPlan(ym, income, data.categories, data.history),
     goals,
     history: data.history,
@@ -183,6 +183,8 @@ function amountIn(q: string): number {
   return (Number(m[1].replace(/\./g, '')) + (m[2] ? Number(m[2].padEnd(2, '0')) / 100 : 0)) * (m[3] ? 1000 : 1)
 }
 
+const untilEnd = () => (getStartDay() > 1 ? `até o dia ${getStartDay()}, quando você recebe` : 'até o fim do mês')
+
 const daysAgo = (n: number) => {
   const d = new Date()
   d.setDate(d.getDate() - n)
@@ -197,11 +199,12 @@ function periodIn(q: string, ym: string): { label: string; from: string; to: str
   if (/semana/.test(q)) return { label: 'Nos últimos 7 dias', from: daysAgo(6), to: t }
   if (/mes passado|ultimo mes|mes anterior/.test(q)) {
     const p = addMonths(ym, -1)
-    return { label: `Em ${monthLabel(p).toLowerCase()}`, from: `${p}-01`, to: `${p}-31` }
+    return { label: getStartDay() > 1 ? `De ${rangeLabel(p)}` : `Em ${monthLabel(p).toLowerCase()}`, from: startOf(p), to: endOf(p) }
   }
   const names = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
   for (let n = 0; n <= 5; n++) {
-    const m = addMonths(ym, -n)
+    const m = addMonths(monthKey(t), -n)
+    if (`${m}-01` < startOf(addMonths(ym, -5))) continue // only part of that month is loaded
     const year = q.match(/\b20\d\d\b/)?.[0]
     if (new RegExp(`\\b${names[Number(m.slice(5)) - 1]}\\b`).test(q) && (!year || m.startsWith(year))) return { label: `Em ${monthLabel(m).toLowerCase()}`, from: `${m}-01`, to: `${m}-31` }
   }
@@ -235,7 +238,7 @@ export function answerFromNumbers(question: string, f: Facts): Reply | null {
     if (p === null) return { text: 'Aqui no chat eu olho os últimos 6 meses. Pergunte por um deles, como "quanto gastei mês passado?"' }
     const credit = /cartao|credito|fatura/.test(q)
     if (p || credit) {
-      const { label, from, to } = p ?? { label: 'Este mês', from: `${f.ym}-01`, to: `${f.ym}-31` }
+      const { label, from, to } = p ?? { label: 'Este mês', from: startOf(f.ym), to: endOf(f.ym) }
       const list = f.history.filter((e) => e.spent_on >= from && e.spent_on <= to && (!cat || e.category_id === cat.id) && (!credit || e.payment_method === 'credito'))
       const total = round2(list.reduce((t, e) => t + e.amount, 0))
       const what = `${cat ? ` em ${cat.name}` : ''}${credit ? ' no crédito' : ''}`
@@ -274,8 +277,8 @@ export function answerFromNumbers(question: string, f: Facts): Reply | null {
     const free = Math.max(0, now.balance - saveGoal)
     return {
       text: free
-        ? `Seu saldo é ${money(now.balance)}. Guardando ${money(saveGoal)} (20% da renda), sobram ${money(free)} para gastar, cerca de ${money(free / f.daysLeft)} por dia até o fim do mês. Desconte as contas que ainda vão chegar.`
-        : `Seu saldo é ${money(now.balance)}, menos que os ${money(saveGoal)} ideais para guardar. Tente segurar os gastos até o fim do mês.`,
+        ? `Seu saldo é ${money(now.balance)}. Guardando ${money(saveGoal)} (20% da renda), sobram ${money(free)} para gastar, cerca de ${money(free / f.daysLeft)} por dia ${untilEnd()}. Desconte as contas que ainda vão chegar.`
+        : `Seu saldo é ${money(now.balance)}, menos que os ${money(saveGoal)} ideais para guardar. Tente segurar os gastos ${untilEnd()}.`,
     }
   }
 

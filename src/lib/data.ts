@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, num, type Category, type Expense, type Income, type Recurring } from './supabase'
-import { addMonths, currentMonth, daysIn, firstDay, lastDay, monthOf, monthRange, type Period } from './format'
+import { addMonths, billDate, currentMonth, endOf, firstDay, getStartDay, monthKey, monthOf, monthRange, startOf, type Period } from './format'
 
 export type MonthData = {
   categories: Category[]
@@ -18,7 +18,7 @@ export type MonthData = {
 async function ensureRecurring(ym: string, recurring: Recurring[], monthExpenses: Expense[]) {
   if (ym > currentMonth()) return false
   const have = new Set(monthExpenses.map((e) => e.recurring_id).filter(Boolean))
-  const missing = recurring.filter((r) => r.active && monthOf(r.start_month) <= ym && !have.has(r.id))
+  const missing = recurring.filter((r) => r.active && monthKey(r.start_month) <= monthKey(billDate(ym, r.day)) && !have.has(r.id))
   if (!missing.length) return false
   // one insert each: a unique index rejects a copy that already exists
   await Promise.all(
@@ -28,7 +28,7 @@ async function ensureRecurring(ym: string, recurring: Recurring[], monthExpenses
         amount: r.amount,
         description: r.description,
         payment_method: r.payment_method,
-        spent_on: `${ym}-${String(Math.min(r.day, daysIn(ym))).padStart(2, '0')}`,
+        spent_on: billDate(ym, r.day),
         recurring_id: r.id,
       }),
     ),
@@ -42,13 +42,10 @@ export const EXTRA_INCOME = 'Renda extra'
 /** A month without income starts with the most recent earlier month's usual income. */
 async function ensureIncome(ym: string, incomes: Income[]) {
   if (incomes.length || ym > addMonths(currentMonth(), 1)) return false
-  const { data } = await supabase
-    .from('incomes')
-    .select('month, source, amount')
-    .lt('month', firstDay(ym))
-    .neq('source', EXTRA_INCOME)
-    .order('month', { ascending: false })
-    .limit(20)
+  const usual = () => supabase.from('incomes').select('month, source, amount').neq('source', EXTRA_INCOME)
+  let { data } = await usual().lt('month', firstDay(ym)).order('month', { ascending: false }).limit(20)
+  // counting from payday, the running month may be the one before the first income ever written
+  if (!data?.length && getStartDay() > 1 && ym === currentMonth()) ({ data } = await usual().eq('month', firstDay(addMonths(ym, 1))))
   if (!data?.length) return false
   const latest = data[0].month
   await supabase
@@ -71,7 +68,7 @@ export function useMonthData(ym: string) {
       const [cats, incs, exps, recs] = await Promise.all([
         supabase.from('categories').select('*').order('created_at'),
         supabase.from('incomes').select('*').gte('month', from).lte('month', firstDay(ym)).order('created_at'),
-        supabase.from('expenses').select('*').gte('spent_on', from).lte('spent_on', lastDay(ym)).order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
+        supabase.from('expenses').select('*').gte('spent_on', startOf(addMonths(ym, -5))).lte('spent_on', endOf(ym)).order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
         supabase.from('recurring_expenses').select('*').order('created_at'),
       ])
       const err = cats.error || incs.error || exps.error || recs.error
@@ -81,7 +78,7 @@ export function useMonthData(ym: string) {
       }
       const categories = num(cats.data as Category[], ['monthly_limit']).sort(byName)
       const incomeHistory = num(incs.data as Income[], ['amount'])
-      const incomes = incomeHistory.filter((i) => monthOf(i.month) === ym)
+      const incomes = incomeHistory.filter((i) => monthKey(i.month) === ym)
       const history = num(exps.data as Expense[], ['amount'])
       const recurring = num(recs.data as Recurring[], ['amount'])
       const expenses = history.filter((e) => monthOf(e.spent_on) === ym)
@@ -112,8 +109,8 @@ async function expensesBetween(from: string, to: string): Promise<Expense[]> {
     const { data, error } = await supabase
       .from('expenses')
       .select('*')
-      .gte('spent_on', firstDay(from))
-      .lte('spent_on', lastDay(to))
+      .gte('spent_on', startOf(from))
+      .lte('spent_on', endOf(to))
       .order('spent_on', { ascending: false })
       .order('id')
       .range(all.length, all.length + PAGE - 1)
